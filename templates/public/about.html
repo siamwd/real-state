@@ -1,0 +1,13 @@
+{% extends 'public/base.html' %}{% load ui humanize %}
+{% block content %}
+{% include 'partials/page_hero.html' with title=site.about_title crumb='About us' sub=site.tagline %}
+<section class="py-20 lg:py-28"><div class="container-x grid gap-14 lg:grid-cols-2 lg:items-center">
+  <div class="reveal"><p class="eyebrow">Our story</p><div class="prose-re mt-6">{{ site.about_text|linebreaks }}</div></div>
+  <div class="reveal grid grid-cols-2 gap-4">
+    {% for n, l in about_stats %}<div class="rounded-[24px] {% cycle 'bg-ink text-cream' 'bg-white' 'bg-white' 'bg-brass text-white' %} p-8 shadow-soft"><div class="font-display text-5xl font-light">{{ n }}</div><div class="mt-2 text-sm uppercase tracking-widest opacity-70">{{ l }}</div></div>{% endfor %}
+  </div></div></section>
+<section class="bg-white py-20 lg:py-28"><div class="container-x"><div class="reveal max-w-2xl"><p class="eyebrow">What we stand for</p><h2 class="h-section mt-4">Values that guide every deal</h2></div>
+  <div class="mt-12 grid gap-6 md:grid-cols-3">{% for ic, t, d in values %}<div class="reveal rounded-[24px] bg-cream p-8"><span class="text-brass">{% icon ic 'w-8 h-8' %}</span><h3 class="mt-5 font-display text-2xl">{{ t }}</h3><p class="mt-3 text-ink/60">{{ d }}</p></div>{% endfor %}</div></div></section>
+{% if testimonials %}<section class="py-20"><div class="container-x grid gap-6 md:grid-cols-3">{% for t in testimonials %}<figure class="rounded-[24px] bg-white p-8 shadow-soft"><blockquote class="font-display text-xl font-light">“{{ t.quote }}”</blockquote><figcaption class="mt-6 text-sm"><b>{{ t.name }}</b><span class="block text-ink/55">{{ t.designation }}</span></figcaption></figure>{% endfor %}</div></section>{% endif %}
+{% include 'partials/cta.html' %}
+{% endblock %}

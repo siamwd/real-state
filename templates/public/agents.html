@@ -1,0 +1,6 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='Advisors who <em class="text-brass-light">know</em> every street' crumb='Advisors' sub='One dedicated advisor from your first call to handover — and long after.' %}
+<section class="py-16 lg:py-24"><div class="container-x"><div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{% for a in team %}{% include 'partials/agent_card.html' %}{% endfor %}</div></div></section>
+{% include 'partials/cta.html' %}
+{% endblock %}

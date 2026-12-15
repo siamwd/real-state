@@ -1,0 +1,10 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='Your <em class="text-brass-light">shortlist</em>' crumb='Saved' sub='Tap the heart on any property to keep it here. Saved on this device for your visit.' %}
+<section class="py-16"><div class="container-x">
+  {% if props %}<div class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{% for p in props %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% endfor %}</div>
+  <div class="reveal mt-10 flex flex-wrap gap-3"><a href="https://wa.me/{{ site.whatsapp }}?text={{ share_text|urlencode }}" target="_blank" rel="noopener" class="btn bg-[#25D366] text-white">{% icon 'whatsapp' 'w-4 h-4' %} Send my shortlist to an advisor</a><a href="{% url 'compare' %}" class="btn-line">Compare properties</a></div>
+  {% else %}<div class="reveal rounded-[32px] bg-white p-14 text-center shadow-soft"><span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brass-pale text-brass">{% icon 'heart' 'w-7 h-7' %}</span><h2 class="mt-6 font-display text-3xl">Nothing saved yet</h2><p class="mt-2 text-ink/60">Tap the heart on any property card to build your shortlist.</p><a href="{% url 'property_list' %}" class="btn-brass mt-6">Browse properties</a></div>{% endif %}
+  {% if recent %}<h2 class="mt-24 font-display text-4xl" data-split>Recently viewed</h2><div class="mt-8 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{% for p in recent %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% endfor %}</div>{% endif %}
+</div></section>
+{% endblock %}

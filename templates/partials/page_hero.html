@@ -1,0 +1,10 @@
+{% load ui %}<section class="grain relative isolate overflow-hidden bg-ink pb-16 pt-40 text-cream lg:pb-24 lg:pt-52">
+  {% if hero_img %}<div class="absolute inset-0 -z-20 overflow-hidden"><img src="{{ hero_img }}" alt="" data-parallax=".15" class="h-[130%] w-full -translate-y-[12%] object-cover opacity-40"></div>{% endif %}
+  <div class="absolute inset-0 -z-10 bg-gradient-to-b from-ink/70 via-ink/80 to-ink"></div>
+  <div class="pointer-events-none absolute -right-24 top-10 -z-10 h-96 w-96 rounded-full bg-brass/25 blur-3xl"></div>
+  <div class="container-x">
+    <nav aria-label="Breadcrumb" class="reveal mb-8 flex items-center gap-2 text-xs uppercase tracking-widest text-cream/50"><a href="{% url 'home' %}" class="hover:text-white">Home</a><span>/</span><span class="text-cream/80">{{ crumb|default:title }}</span></nav>
+    <h1 data-split class="max-w-5xl font-display text-5xl font-light leading-[1] tracking-[-0.03em] sm:text-6xl lg:text-[88px]">{{ title|safe }}</h1>
+    {% if sub %}<p class="reveal mt-6 max-w-2xl text-lg text-cream/65">{{ sub }}</p>{% endif %}
+  </div>
+</section>

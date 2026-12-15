@@ -1,0 +1,14 @@
+{% load static ui %}<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin login · {{ site.site_name }}</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body class="grid min-h-screen bg-cream lg:grid-cols-2">
+<div class="relative hidden overflow-hidden bg-ink lg:block">{% if login_img %}<img src="{{ login_img }}" class="absolute inset-0 h-full w-full object-cover opacity-60" alt="">{% endif %}<div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-transparent"></div>
+  <div class="absolute bottom-12 left-12 right-12 text-cream"><p class="eyebrow !text-brass-light">{{ site.site_name }}</p><h2 class="mt-4 font-display text-5xl font-light leading-tight">Manage listings, leads and <em class="text-brass-light">every taka</em> — in one place.</h2></div></div>
+<div class="flex items-center justify-center p-6"><form method="post" class="w-full max-w-sm">{% csrf_token %}
+  <span class="grid h-12 w-12 place-items-center rounded-xl bg-brass text-white">{% icon 'shield' 'w-6 h-6' %}</span>
+  <h1 class="mt-6 font-display text-4xl">Welcome back</h1><p class="mt-1 text-ink/55">Sign in to the admin portal.</p>
+  {% if error %}<div class="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">{{ error }}</div>{% endif %}
+  <div class="mt-8 space-y-4"><div><label class="mb-1.5 block text-sm font-medium" for="u">Username</label><input id="u" name="username" required autofocus autocomplete="username" class="sel !bg-none"></div>
+  <div><label class="mb-1.5 block text-sm font-medium" for="p">Password</label><input id="p" type="password" name="password" required autocomplete="current-password" class="sel !bg-none"></div>
+  <label class="flex items-center gap-2 text-sm text-ink/70"><input type="checkbox" name="remember" class="h-4 w-4 accent-[#a8743a]"> Keep me signed in</label></div>
+  <button class="btn-ink mt-6 w-full !py-3.5">Sign in</button>
+  <a href="{% url 'home' %}" class="mt-6 block text-center text-sm text-ink/50 hover:text-ink">← Back to website</a></form></div></body></html>

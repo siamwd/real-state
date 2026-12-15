@@ -1,0 +1,51 @@
+{% extends 'public/base.html' %}{% load static ui %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block vendor %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endblock %}
+{% block content %}
+<section data-hero class="relative bg-cream">
+  <div data-hero-frame class="grain relative isolate flex min-h-[92svh] flex-col justify-end overflow-hidden bg-ink text-white">
+    <div class="absolute inset-0 -z-10" data-hero-media><img src="{{ pr.cover.url }}" alt="" class="h-full w-full object-cover"><div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/40 to-ink/30"></div></div>
+    <div data-hero-content class="container-x pb-14">
+      <div class="flex flex-wrap gap-2" data-hero-fade><span class="badge bg-brass text-white">{{ pr.get_status_display }}</span><span class="badge bg-white/15 text-white backdrop-blur">{{ pr.developer }}</span></div>
+      <h1 data-split class="mt-6 max-w-5xl font-display text-6xl font-light leading-[0.95] tracking-[-0.035em] lg:text-[110px]">{{ pr.name }}</h1>
+      <div class="mt-8 flex flex-wrap items-end justify-between gap-6" data-hero-fade>
+        <p class="flex items-center gap-2 text-lg text-white/70">{% icon 'pin' 'w-5 h-5' %}{{ pr.address }}, {{ pr.location }}</p>
+        <div class="text-right"><div class="text-xs uppercase tracking-widest text-white/50">Starting from</div><div class="font-display text-5xl text-brass-light">{{ pr.price_from|bdt }}</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-16 lg:py-24"><div class="container-x">
+  <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-[28px] bg-ink/10 md:grid-cols-3 lg:grid-cols-6">
+    {% for l, v in facts %}<div class="reveal bg-white p-6"><dt class="text-[11px] uppercase tracking-wider text-ink/45">{{ l }}</dt><dd class="mt-2 font-display text-2xl">{{ v|default:"—" }}</dd></div>{% endfor %}
+  </dl>
+  <div class="mt-8 reveal"><div class="flex justify-between text-sm"><span class="font-medium">Construction progress</span><span class="font-display text-xl text-brass">{{ pr.progress }}%</span></div><div class="mt-2 h-3 overflow-hidden rounded-full bg-sand"><div data-progress="{{ pr.progress }}" class="h-full rounded-full bg-gradient-to-r from-forest to-brass"></div></div></div>
+
+  <div class="mt-20 grid gap-14 lg:grid-cols-[1.3fr_1fr]">
+    <div><p class="eyebrow">Overview</p><h2 class="h-section mt-4" data-split>{{ pr.summary }}</h2><div class="prose-re reveal mt-8">{{ pr.description|linebreaks }}</div>
+      {% if pr.brochure %}<a href="{{ pr.brochure.url }}" download class="btn-ink mt-4" data-no-transition>{% icon 'file' 'w-4 h-4' %} Download brochure</a>{% endif %}</div>
+    <div class="grid grid-cols-2 gap-4">{% for img in photos|slice:"1:5" %}<button type="button" data-gallery="{{ forloop.counter }}" data-clip="{% cycle 'up' 'left' 'right' 'up' %}" data-cursor="Zoom" class="aspect-square overflow-hidden rounded-[22px] {% if forloop.first %}col-span-2 aspect-[16/10]{% endif %}"><img src="{{ img }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-700 hover:scale-105"></button>{% endfor %}</div>
+  </div>
+</div></section>
+
+{% if floors %}<section class="bg-white py-20 lg:py-28"><div class="container-x"><p class="eyebrow">Floor plans</p><h2 class="h-section mt-4" data-split>Layouts <em class="text-brass">designed</em> for living</h2>
+  <div class="mt-12 grid gap-8 md:grid-cols-2">{% for f in floors %}<figure class="reveal overflow-hidden rounded-[28px] bg-cream ring-1 ring-ink/5"><img src="{{ f.image.url }}" alt="{{ f.caption }}" loading="lazy" class="w-full"><figcaption class="flex justify-between p-5 font-display text-xl">{{ f.caption|default:"Floor plan" }}<a href="{{ f.image.url }}" target="_blank" class="text-sm font-sans font-semibold text-brass">Open ↗</a></figcaption></figure>{% endfor %}</div></div></section>{% endif %}
+
+{% if pr.amenities.all %}<section class="py-20"><div class="container-x"><p class="eyebrow">Amenities</p><h2 class="h-section mt-4" data-split>Everything on <em class="text-brass">site</em></h2>
+  <ul class="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">{% for a in pr.amenities.all %}<li class="reveal flex flex-col items-start gap-4 rounded-[22px] bg-white p-5 shadow-soft"><span class="grid h-11 w-11 place-items-center rounded-xl bg-brass-pale text-brass">{% icon a.icon 'w-5 h-5' %}</span><span class="font-medium">{{ a.name }}</span></li>{% endfor %}</ul></div></section>{% endif %}
+
+{% if units %}<section class="bg-white py-20"><div class="container-x"><p class="eyebrow">Available units</p><h2 class="h-section mt-4" data-split>Units in {{ pr.name }}</h2>
+  <div class="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{% for p in units %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% endfor %}</div></div></section>{% endif %}
+
+<section id="enquire" class="scroll-mt-24 py-20 lg:py-28"><div class="container-x grid gap-10 lg:grid-cols-2">
+  <div class="overflow-hidden rounded-[32px] bg-sand min-h-[380px] relative">{% if pr.latitude %}<div data-map data-lat="{{ pr.latitude }}" data-lng="{{ pr.longitude }}" class="absolute inset-0"></div>{% endif %}</div>
+  <form method="post" class="reveal rounded-[32px] bg-ink p-8 text-cream sm:p-12" novalidate>{% csrf_token %}
+    <p class="eyebrow !text-brass-light">Get the price list</p><h2 class="mt-3 font-display text-4xl font-light" data-split>Enquire about <em class="text-brass-light">{{ pr.name }}</em></h2>
+    <div class="mt-8 grid gap-3 sm:grid-cols-2">{% for f in form %}{% if f.name == 'website' %}<div class="hidden">{{ f }}</div>{% else %}<div class="{% if f.name == 'message' %}sm:col-span-2{% endif %}"><label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}</div>
+    <button class="btn-brass mt-6 w-full !py-4" data-magnetic=".15">Send me the brochure</button></form>
+</div></section>
+
+<div id="lightbox" class="fixed inset-0 z-[80] hidden items-center justify-center bg-ink/95 p-4" role="dialog" aria-modal="true"><img id="lbImg" alt="" class="max-h-[86vh] max-w-full rounded-xl object-contain"><button id="lbClose" class="absolute right-5 top-5 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white" aria-label="Close">{% icon 'x' %}</button><button id="lbPrev" class="absolute left-4 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white" aria-label="Previous">{% icon 'arrow-left' %}</button><button id="lbNext" class="absolute right-4 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white" aria-label="Next">{% icon 'arrow' %}</button><div id="lbCount" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-sm text-white"></div></div>
+{{ photos|json_script:"galleryData" }}
+{% endblock %}

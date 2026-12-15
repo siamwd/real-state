@@ -1,0 +1,13 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"{{ post.title|escapejs }}","datePublished":"{{ post.published_at|date:'c' }}","author":{"@type":"Person","name":"{{ post.author|escapejs }}"}}</script>{% endblock %}
+{% block content %}
+<article>
+  <header class="bg-ink pb-16 pt-40 text-cream lg:pt-48"><div class="container-x max-w-4xl text-center">
+    <div class="flex justify-center gap-3 text-xs font-medium uppercase tracking-widest text-cream/50"><a href="?category={{ post.category|urlencode }}" class="text-brass-light">{{ post.category }}</a>·<span>{{ post.published_at|date:"d F Y" }}</span>·<span>{{ post.read_minutes }} min read</span></div>
+    <h1 class="mt-6 font-display text-4xl font-light leading-tight sm:text-6xl">{{ post.title }}</h1><p class="mx-auto mt-6 max-w-2xl text-lg text-cream/65">{{ post.excerpt }}</p><p class="mt-6 text-sm text-cream/50">By {{ post.author }}</p></div></header>
+  {% if post.cover %}<div class="container-x -mt-2 max-w-5xl"><img src="{{ post.cover.url }}" alt="" class="aspect-[16/8] w-full rounded-[28px] object-cover shadow-lift"></div>{% endif %}
+  <div class="container-x max-w-3xl py-16"><div class="prose-re">{{ post.body|safe }}</div>
+    <div class="mt-12 flex items-center justify-between border-t border-ink/10 pt-6"><a href="{% url 'blog_list' %}" class="btn-line">{% icon 'arrow-left' 'w-4 h-4' %} All articles</a><button data-share class="btn-line">{% icon 'arrow' 'w-4 h-4 -rotate-45' %}<span>Share</span></button></div></div>
+</article>
+{% if more %}<section class="bg-white py-20"><div class="container-x"><h2 class="font-display text-4xl">Keep reading</h2><div class="mt-10 grid gap-8 md:grid-cols-3">{% for p in more %}<a href="{{ p.get_absolute_url }}" class="group"><div class="aspect-[16/10] overflow-hidden rounded-[20px] bg-sand">{% if p.cover %}<img src="{{ p.cover.url }}" alt="" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105">{% endif %}</div><h3 class="mt-4 font-display text-xl">{{ p.title }}</h3></a>{% endfor %}</div></div></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Admin{% endblock %} · {{ site.site_name }}</title><meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body class="bg-[#f4f1ea] text-ink">
+<div class="flex min-h-screen">
+  <aside id="side" class="fixed inset-y-0 z-40 hidden w-[264px] flex-col bg-ink text-cream/75 lg:flex">
+    <a href="{% url 'portal:dashboard' %}" class="flex items-center gap-3 border-b border-white/10 px-6 py-5"><span class="grid h-9 w-9 place-items-center rounded-lg bg-brass text-white">{% icon 'home' 'w-5 h-5' '2' %}</span><span><span class="block font-display text-lg text-cream">{{ site.site_name }}</span><span class="block text-[10px] uppercase tracking-[0.2em] text-cream/45">Admin portal</span></span></a>
+    <nav class="flex-1 space-y-0.5 overflow-y-auto px-3 py-4 text-[13.5px]">
+      {% url 'portal:dashboard' as u %}{% include 'portal/_nav.html' with url=u label='Dashboard' ic='grid' exact=1 %}
+      {% if perms.properties.view_property %}<p class="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/35">Listings</p>
+        {% url 'portal:property_list' as u %}{% include 'portal/_nav.html' with url=u label='Properties' ic='building' %}
+        {% url 'portal:featured' as u %}{% include 'portal/_nav.html' with url=u label='Featured' ic='star' %}
+        {% url 'portal:project_list' as u %}{% include 'portal/_nav.html' with url=u label='Projects' ic='office' %}
+        {% url 'portal:agent_list' as u %}{% include 'portal/_nav.html' with url=u label='Agents' ic='users' %}
+        {% url 'portal:category_list' as u %}{% include 'portal/_nav.html' with url=u label='Categories' ic='tag' %}
+        {% url 'portal:location_list' as u %}{% include 'portal/_nav.html' with url=u label='Locations' ic='pin' %}
+        {% url 'portal:amenity_list' as u %}{% include 'portal/_nav.html' with url=u label='Amenities' ic='check' %}{% endif %}
+      {% if perms.crm.view_inquiry or perms.crm.view_visitappointment or perms.crm.view_contactmessage %}<p class="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/35">Leads</p>
+        {% if perms.crm.view_inquiry %}{% url 'portal:inquiry_list' as u %}{% include 'portal/_nav.html' with url=u label='Inquiries' ic='inbox' badge=nav_counts.inq %}{% endif %}
+        {% if perms.crm.view_visitappointment %}{% url 'portal:visit_list' as u %}{% include 'portal/_nav.html' with url=u label='Visit appointments' ic='calendar' badge=nav_counts.visit %}{% endif %}
+        {% if perms.crm.view_contactmessage %}{% url 'portal:message_list' as u %}{% include 'portal/_nav.html' with url=u label='Contact messages' ic='mail' badge=nav_counts.msg %}{% endif %}
+        {% if perms.crm.view_subscriber %}{% url 'portal:subscriber_list' as u %}{% include 'portal/_nav.html' with url=u label='Alert subscribers' ic='heart' %}{% endif %}{% endif %}
+      {% if perms.finance.view_sale %}<p class="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/35">Customer accounts</p>
+        {% url 'portal:sale_list' as u %}{% include 'portal/_nav.html' with url=u label='Deals & installments' ic='key' %}
+        {% url 'portal:customer_list' as u %}{% include 'portal/_nav.html' with url=u label='Customers' ic='users' %}
+        {% url 'portal:report_collections' as u %}{% include 'portal/_nav.html' with url=u label='Collection report' ic='wallet' %}
+        {% url 'portal:report_dues' as u %}{% include 'portal/_nav.html' with url=u label='Dues & overdue' ic='clock' %}{% endif %}
+      {% if perms.core.view_banner or perms.core.view_blogpost %}<p class="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/35">Website</p>
+        {% url 'portal:banner_list' as u %}{% include 'portal/_nav.html' with url=u label='Homepage banners' ic='image' %}
+        {% url 'portal:blog_list' as u %}{% include 'portal/_nav.html' with url=u label='Blog' ic='file' %}
+        {% url 'portal:testimonial_list' as u %}{% include 'portal/_nav.html' with url=u label='Testimonials' ic='quote' %}
+        {% url 'portal:service_list' as u %}{% include 'portal/_nav.html' with url=u label='Services' ic='hammer' %}
+        {% url 'portal:faq_list' as u %}{% include 'portal/_nav.html' with url=u label='FAQ' ic='compass' %}{% endif %}
+      {% if perms.core.change_sitesetting or perms.auth.view_user or perms.core.view_activitylog %}<p class="px-3 pb-1 pt-5 text-[10px] font-semibold uppercase tracking-[0.2em] text-cream/35">System</p>
+        {% if perms.core.change_sitesetting %}{% url 'portal:settings' as u %}{% include 'portal/_nav.html' with url=u label='SEO & settings' ic='settings' %}{% endif %}
+        {% if perms.auth.view_user %}{% url 'portal:user_list' as u %}{% include 'portal/_nav.html' with url=u label='Staff users' ic='users' %}{% endif %}
+        {% if perms.core.view_activitylog %}{% url 'portal:activity' as u %}{% include 'portal/_nav.html' with url=u label='Activity log' ic='log' %}{% endif %}{% endif %}
+    </nav>
+    <div class="border-t border-white/10 p-4"><a href="{% url 'home' %}" target="_blank" class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-white/10">{% icon 'eye' 'w-4 h-4' %} View website</a></div>
+  </aside>
+  <div class="min-w-0 flex-1 lg:ml-[264px]">
+    <header class="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-ink/10 bg-[#f4f1ea]/90 px-5 backdrop-blur lg:px-8">
+      <div class="flex items-center gap-3"><button onclick="document.getElementById('side').classList.toggle('hidden');document.getElementById('side').classList.toggle('flex')" class="lg:hidden" aria-label="Menu">{% icon 'menu' 'w-6 h-6' %}</button><h1 class="font-display text-xl">{% block page_title %}{% endblock %}</h1></div>
+      <div class="flex items-center gap-4 text-sm"><div class="hidden text-right sm:block"><div class="font-semibold">{{ user.get_full_name|default:user.username }}</div><div class="text-xs text-ink/50">{% if user.is_superuser %}Administrator{% else %}{{ user.groups.first|default:"Staff" }}{% endif %}</div></div>
+        <form method="post" action="{% url 'portal:logout' %}">{% csrf_token %}<button class="grid h-9 w-9 place-items-center rounded-full bg-white text-ink/60 shadow-soft hover:text-red-600" title="Log out">{% icon 'logout' 'w-4 h-4' %}</button></form></div>
+    </header>
+    <main class="p-5 lg:p-8">
+      {% for m in messages %}<div class="mb-4 rounded-xl px-4 py-3 text-sm {% if m.tags == 'error' %}bg-red-50 text-red-700 ring-1 ring-red-200{% elif m.tags == 'warning' %}bg-amber-50 text-amber-800 ring-1 ring-amber-200{% else %}bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200{% endif %}">{{ m }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<script src="{% static 'js/portal.js' %}"></script>{% block scripts %}{% endblock %}
+</body></html>

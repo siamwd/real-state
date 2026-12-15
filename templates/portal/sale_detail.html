@@ -1,0 +1,40 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block page_title %}Deal {{ sale.sale_no }}{% endblock %}
+{% block content %}
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div><div class="flex items-center gap-3"><h2 class="font-display text-3xl">{{ sale.customer.name }}</h2><span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {% if sale.status == 'completed' %}bg-emerald-50 text-emerald-700{% elif sale.status == 'cancelled' %}bg-red-50 text-red-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ sale.get_status_display }}</span></div>
+    <p class="text-sm text-ink/55">{{ sale.get_type_display }} · {{ sale.property.title }} ({{ sale.property.code }}) · {{ sale.sale_date|date:"d M Y" }} · by {{ sale.created_by|default:"—" }}</p>
+    {% if sale.status == 'cancelled' %}<p class="mt-2 text-sm text-red-700">Cancelled on {{ sale.cancelled_at|date:"d M Y" }}: {{ sale.cancel_reason }}</p>{% endif %}</div>
+  <div class="flex gap-2"><a href="{% url 'portal:customer_ledger' sale.customer.pk %}" class="btn-line !rounded-lg !py-2">Customer ledger</a></div>
+</div>
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+  {% for label, val, tone in summary %}<div class="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-ink/5"><div class="text-xs font-semibold uppercase tracking-wider text-ink/45">{{ label }}</div><div class="mt-2 font-display text-2xl {{ tone }}">৳ {{ val|money }}</div></div>{% endfor %}
+</div>
+<div class="mt-2 h-2 overflow-hidden rounded-full bg-stone-200"><div class="h-2 bg-emerald-500" style="width:{{ sale.progress }}%"></div></div>
+
+<div class="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+  <div class="space-y-6">
+    <section class="rounded-2xl bg-white shadow-soft ring-1 ring-ink/5"><h3 class="border-b border-ink/10 p-5 font-display text-lg">Payment schedule</h3>
+      <table class="w-full text-sm"><thead class="bg-stone-50 text-left text-[11px] uppercase tracking-wider text-ink/50"><tr><th class="px-4 py-3">#</th><th class="px-4 py-3">Due date</th><th class="px-4 py-3 text-right">Amount</th><th class="px-4 py-3 text-right">Paid</th><th class="px-4 py-3 text-right">Balance</th><th class="px-4 py-3">Status</th></tr></thead><tbody class="divide-y divide-ink/5">
+      {% for r in schedule %}<tr class="{% if r.status == 'overdue' %}bg-red-50/50{% endif %}"><td class="px-4 py-2.5">{{ r.i.title }}</td><td class="px-4 py-2.5">{{ r.i.due_date|date:"d M Y" }}</td><td class="px-4 py-2.5 text-right">{{ r.i.amount|money }}</td><td class="px-4 py-2.5 text-right text-emerald-700">{{ r.paid|money }}</td><td class="px-4 py-2.5 text-right">{{ r.balance|money }}</td>
+      <td class="px-4 py-2.5"><span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if r.status == 'paid' %}bg-emerald-50 text-emerald-700{% elif r.status == 'overdue' %}bg-red-100 text-red-700{% elif r.status == 'partial' %}bg-amber-50 text-amber-700{% else %}bg-stone-100 text-ink/60{% endif %}">{{ r.status|title }}</span></td></tr>{% endfor %}</tbody></table></section>
+    <section class="rounded-2xl bg-white shadow-soft ring-1 ring-ink/5"><h3 class="border-b border-ink/10 p-5 font-display text-lg">Payments received</h3>
+      <table class="w-full text-sm"><thead class="bg-stone-50 text-left text-[11px] uppercase tracking-wider text-ink/50"><tr><th class="px-4 py-3">Receipt</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Method</th><th class="px-4 py-3">Txn / cheque</th><th class="px-4 py-3">By</th><th class="px-4 py-3 text-right">Amount</th><th></th></tr></thead><tbody class="divide-y divide-ink/5">
+      {% for p in payments %}<tr><td class="px-4 py-2.5 font-medium">{{ p.receipt_no }}</td><td class="px-4 py-2.5">{{ p.date|date:"d M Y" }}</td><td class="px-4 py-2.5">{{ p.get_method_display }}</td><td class="px-4 py-2.5 text-ink/60">{{ p.transaction_id|default:"—" }}</td><td class="px-4 py-2.5 text-ink/60">{{ p.received_by }}</td><td class="px-4 py-2.5 text-right font-semibold">{{ p.amount|money }}</td><td class="px-4 py-2.5 text-right"><a href="{% url 'portal:receipt' p.pk %}" target="_blank" class="text-xs font-semibold text-brass">Receipt ↗</a></td></tr>
+      {% empty %}<tr><td colspan="7" class="p-6 text-center text-ink/40">No payments yet.</td></tr>{% endfor %}
+      {% for r in refunds %}<tr class="bg-red-50/40"><td class="px-4 py-2.5 font-medium text-red-700">Refund</td><td class="px-4 py-2.5">{{ r.date|date:"d M Y" }}</td><td class="px-4 py-2.5">{{ r.get_method_display }}</td><td class="px-4 py-2.5 text-ink/60">{{ r.transaction_id|default:"—" }}</td><td class="px-4 py-2.5 text-ink/60">{{ r.refunded_by }}</td><td class="px-4 py-2.5 text-right font-semibold text-red-700">− {{ r.amount|money }}</td><td class="px-4 py-2.5 text-xs text-ink/50">{{ r.reason }}</td></tr>{% endfor %}</tbody></table></section>
+    {% if logs %}<section class="rounded-2xl bg-white p-5 shadow-soft ring-1 ring-ink/5"><h3 class="font-display text-lg">Audit trail</h3><ul class="mt-3 space-y-2 text-xs text-ink/60">{% for l in logs %}<li><b class="text-ink">{{ l.user }}</b> {{ l.action }} {{ l.model|lower }} {{ l.object_repr }} · {{ l.created_at|date:"d M Y H:i" }}</li>{% endfor %}</ul></section>{% endif %}
+  </div>
+  <aside class="space-y-6">
+    {% if sale.status != 'cancelled' and sale.due > 0 and perms.finance.add_payment %}
+    <form method="post" class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5">{% csrf_token %}<input type="hidden" name="action" value="payment"><h3 class="font-display text-lg">Record payment</h3><p class="mb-4 text-xs text-ink/50">Applied to the oldest unpaid installment first.</p>
+      <div class="space-y-3">{% for f in pform %}<div><label class="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink/55">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}</div>
+      <button class="btn-ink mt-5 w-full !rounded-lg">Save payment</button></form>{% endif %}
+    {% if sale.paid > 0 and perms.finance.add_refund %}
+    <details class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5" {% if rform.errors %}open{% endif %}><summary class="cursor-pointer font-display text-lg">Record refund</summary>
+      <form method="post" class="mt-4 space-y-3">{% csrf_token %}<input type="hidden" name="action" value="refund">{% for f in rform %}<div><label class="mb-1 block text-xs font-semibold uppercase tracking-wider text-ink/55">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}<button class="btn w-full !rounded-lg bg-red-600 text-white hover:bg-red-700">Save refund</button></form></details>{% endif %}
+    {% if sale.status != 'cancelled' and perms.finance.change_sale %}
+    <details class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><summary class="cursor-pointer font-display text-lg text-red-700">Cancel deal</summary>
+      <form method="post" class="mt-4 space-y-3" onsubmit="return confirm('Cancel this deal? The property becomes available again.')">{% csrf_token %}<input type="hidden" name="action" value="cancel"><textarea name="reason" rows="3" required placeholder="Reason for cancellation" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm"></textarea><button class="btn w-full !rounded-lg border border-red-300 text-red-700 hover:bg-red-50">Confirm cancellation</button></form></details>{% endif %}
+    <div class="rounded-2xl bg-white p-6 text-sm shadow-soft ring-1 ring-ink/5"><h3 class="font-display text-lg">Customer</h3><p class="mt-2 font-medium">{{ sale.customer.name }} <span class="text-ink/45">{{ sale.customer.code }}</span></p><p class="text-ink/60">{{ sale.customer.phone }}{% if sale.customer.email %} · {{ sale.customer.email }}{% endif %}</p>{% if sale.customer.nid %}<p class="text-ink/60">NID {{ sale.customer.nid }}</p>{% endif %}{% if sale.notes %}<p class="mt-3 border-t pt-3 text-ink/60">{{ sale.notes }}</p>{% endif %}</div>
+  </aside>
+</div>{% endblock %}

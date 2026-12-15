@@ -1,0 +1,4 @@
+{% extends 'portal/base.html' %}{% block page_title %}SEO & website settings{% endblock %}
+{% block content %}<form method="post" enctype="multipart/form-data" class="max-w-5xl space-y-6">{% csrf_token %}
+{% for title, fields in sections %}<section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><h2 class="mb-5 font-display text-lg">{{ title }}</h2>{% include 'portal/_fields.html' %}</section>{% endfor %}
+<div class="sticky bottom-4"><button class="btn-ink !rounded-lg shadow-lift">Save settings</button></div></form>{% endblock %}

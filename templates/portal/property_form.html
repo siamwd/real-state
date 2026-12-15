@@ -1,0 +1,40 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block title %}Property{% endblock %}{% block page_title %}{% if obj %}Edit: {{ obj.title|truncatechars:50 }}{% else %}Add property{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="grid gap-6 xl:grid-cols-[1fr_360px]">{% csrf_token %}
+  <div class="space-y-6">
+    {% for title, names in groups %}
+    <section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><h2 class="mb-5 font-display text-lg">{{ title }}</h2>
+      <div class="grid gap-x-5 gap-y-4 md:grid-cols-2">{% for n in names %}{% with f=form|get_item:n %}{% if f %}
+        <div class="{% if f.field.widget.input_type == 'checkbox' %}flex items-center gap-2{% elif f.field.widget.attrs.rows or n == 'amenities' or n == 'title' or n == 'address' or n == 'summary' %}md:col-span-2{% endif %}">
+          {% if f.field.widget.input_type == 'checkbox' %}{{ f }}<label for="{{ f.id_for_label }}" class="text-sm font-medium">{{ f.label }}</label>{% else %}<label class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink/55" for="{{ f.id_for_label }}">{{ f.label }}{% if f.field.required %} <span class="text-red-500">*</span>{% endif %}</label>{{ f }}{% endif %}
+          {% if f.help_text %}<p class="mt-1 text-xs text-ink/45">{{ f.help_text }}</p>{% endif %}{{ f.errors }}</div>{% endif %}{% endwith %}{% endfor %}</div>
+    </section>{% endfor %}
+  </div>
+  <div class="space-y-6">
+    <section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5 xl:sticky xl:top-24">
+      <h2 class="font-display text-lg">Publish</h2>
+      <div class="mt-4 space-y-3">{% for n in publish %}{% with f=form|get_item:n %}<div class="flex items-center gap-2">{{ f }}<label for="{{ f.id_for_label }}" class="text-sm font-medium">{{ f.label }}</label></div>{% endwith %}{% endfor %}</div>
+      {% if obj %}<div class="mt-4 rounded-lg bg-stone-50 p-3 text-xs text-ink/60">ID <b>{{ obj.code }}</b> · {{ obj.views }} views · updated {{ obj.updated_at|date:"d M Y H:i" }}<br><a href="{{ obj.get_absolute_url }}" target="_blank" class="font-medium text-brass">View on website ↗</a></div>{% endif %}
+      <div class="mt-6 grid gap-2"><button class="btn-ink !rounded-lg">Save property</button><button name="_continue" value="1" class="btn-line !rounded-lg">Save & keep editing</button></div>
+    </section>
+    <section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><h2 class="font-display text-lg">Images & video</h2>
+      <label class="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-ink/55">Cover image</label>{{ form.cover }}{{ form.cover.errors }}
+      <label class="mb-1.5 mt-5 block text-xs font-semibold uppercase tracking-wider text-ink/55">Add gallery images</label>
+      <label class="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed border-stone-300 p-6 text-center text-sm text-ink/55 hover:border-brass">{% icon 'image' 'w-7 h-7 text-brass' %}<span>Click to choose multiple photos</span><input type="file" name="gallery" accept="image/*" multiple class="sr-only" id="galleryInput"></label>
+      <div id="galleryPreview" class="mt-3 grid grid-cols-4 gap-2"></div>
+      <label class="mb-1.5 mt-5 block text-xs font-semibold uppercase tracking-wider text-ink/55">Add floor plans</label>
+      <input type="file" name="floorplans" accept="image/*" multiple class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-stone-200 file:px-3 file:py-2">
+      <label class="mb-1.5 mt-5 block text-xs font-semibold uppercase tracking-wider text-ink/55">YouTube URL</label>{{ form.video_url }}{{ form.video_url.errors }}
+      <label class="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-ink/55">Or upload video</label>{{ form.video_file }}
+    </section>
+  </div>
+</form>
+{% if obj and obj.images.all %}
+<section class="mt-6 rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><h2 class="font-display text-lg">Gallery ({{ obj.images.count }})</h2>
+  <div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">{% for img in obj.images.all %}
+    <div class="relative overflow-hidden rounded-xl ring-1 ring-ink/10">{% if img.kind == 'floor' %}<span class="absolute left-2 top-2 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">Floor plan</span>{% endif %}<img src="{{ img.image.url }}" alt="" class="aspect-[4/3] w-full object-cover">
+      <form method="post" action="{% url 'portal:property_image' img.pk %}" class="flex justify-between bg-stone-50 p-1.5 text-xs">{% csrf_token %}
+        <span class="flex gap-1"><button name="action" value="up" class="rounded px-1.5 py-1 hover:bg-white" title="Move left">◀</button><button name="action" value="down" class="rounded px-1.5 py-1 hover:bg-white" title="Move right">▶</button></span>
+        <button name="action" value="cover" class="rounded px-1.5 py-1 font-medium hover:bg-white">Cover</button>
+        <button name="action" value="delete" onclick="return confirm('Delete this image?')" class="rounded px-1.5 py-1 text-red-600 hover:bg-white">Delete</button></form></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

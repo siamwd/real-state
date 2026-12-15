@@ -1,0 +1,7 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block page_title %}Featured properties{% endblock %}
+{% block content %}<p class="mb-5 text-sm text-ink/60">Featured properties appear in the homepage carousel and get a “Featured” badge. Aim for 4–8 strong listings with great cover photos.</p>
+<div class="grid gap-6 xl:grid-cols-2">
+{% for title, items, on in lists %}<section class="rounded-2xl bg-white shadow-soft ring-1 ring-ink/5"><h2 class="border-b border-ink/10 p-4 font-display text-lg">{{ title }} <span class="text-ink/40">({{ items|length }})</span></h2>
+<ul class="divide-y divide-ink/5">{% for p in items %}<li class="flex items-center gap-4 p-3"><img src="{{ p.cover_url }}" alt="" class="h-12 w-16 rounded-md object-cover"><div class="min-w-0 flex-1"><div class="truncate font-medium">{{ p.title }}</div><div class="text-xs text-ink/50">{{ p.category.name }} · {{ p.location }} · {{ p.price|bdt }}</div></div>
+<form method="post" action="{% url 'portal:property_quick' p.pk %}">{% csrf_token %}<input type="hidden" name="field" value="is_featured"><input type="hidden" name="next" value="{{ request.path }}"><button class="rounded-lg px-3 py-1.5 text-xs font-semibold {% if on %}bg-red-50 text-red-600{% else %}bg-brass text-white{% endif %}">{% if on %}Remove{% else %}Feature{% endif %}</button></form></li>{% empty %}<li class="p-6 text-center text-sm text-ink/40">None</li>{% endfor %}</ul></section>{% endfor %}
+</div>{% endblock %}

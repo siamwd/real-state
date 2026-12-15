@@ -1,0 +1,7 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block head %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{% for f in faqs %}{"@type":"Question","name":"{{ f.question|escapejs }}","acceptedAnswer":{"@type":"Answer","text":"{{ f.answer|escapejs }}"}}{% if not forloop.last %},{% endif %}{% endfor %}]}</script>{% endblock %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='Frequently asked <em class="text-brass-light">questions</em>' crumb='FAQ' sub='Everything about buying, renting, documents, payments and site visits.' %}
+<section class="py-20"><div class="container-x max-w-4xl"><div class="divide-y divide-ink/10 border-y border-ink/10">{% for f in faqs %}{% include 'partials/faq_item.html' with open_first=1 %}{% endfor %}</div>
+<div class="mt-14 rounded-[28px] bg-forest p-10 text-center text-cream"><h2 class="font-display text-3xl">Still have a question?</h2><p class="mt-2 text-cream/70">Talk to a real person — no bots.</p><div class="mt-6 flex flex-wrap justify-center gap-3"><a href="tel:{{ site.phone }}" class="btn-brass">{% icon 'phone' 'w-4 h-4' %} {{ site.phone }}</a><a href="{% url 'contact' %}" class="btn-glass">Send a message</a></div></div></div></section>
+{% endblock %}

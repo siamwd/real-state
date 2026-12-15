@@ -1,0 +1,5 @@
+{% load ui %}<details class="group py-6 [&_summary::-webkit-details-marker]:hidden" {% if open_first and forloop.first %}open{% endif %}>
+  <summary class="flex cursor-pointer list-none items-center justify-between gap-6 font-display text-xl text-ink">{{ f.question }}
+    <span class="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/15 transition group-open:rotate-45 group-open:border-brass group-open:bg-brass group-open:text-white">{% icon 'plus' 'w-4 h-4' %}</span></summary>
+  <div class="pr-16 pt-4 leading-relaxed text-ink/65">{{ f.answer|linebreaksbr }}</div>
+</details>

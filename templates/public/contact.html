@@ -1,0 +1,15 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='Let\'s find your <em class="text-brass-light">next address</em>' crumb='Contact' sub='Call, WhatsApp, visit our office or send a message — whatever is easiest for you.' %}
+<section class="py-16 lg:py-24"><div class="container-x grid gap-12 lg:grid-cols-[1fr_1.2fr]">
+  <div class="space-y-4">
+    {% for ic, label, val, href in contact_rows %}<a {% if href %}href="{{ href }}"{% endif %} class="flex items-center gap-5 rounded-[22px] bg-white p-6 shadow-soft transition hover:-translate-y-0.5"><span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-brass-pale text-brass">{% icon ic 'w-6 h-6' %}</span><span><span class="block text-xs font-semibold uppercase tracking-wider text-ink/45">{{ label }}</span><span class="mt-1 block text-lg font-medium">{{ val }}</span></span></a>{% endfor %}
+    <a href="https://wa.me/{{ site.whatsapp }}" target="_blank" rel="noopener" class="btn w-full bg-[#25D366] !py-4 text-white hover:bg-ink">{% icon 'whatsapp' 'w-5 h-5' %} Chat on WhatsApp</a>
+  </div>
+  <form method="post" class="rounded-[28px] bg-white p-7 shadow-lift ring-1 ring-ink/5 sm:p-10" novalidate>{% csrf_token %}
+    <h2 class="font-display text-3xl">Send us a message</h2><p class="mt-1 text-sm text-ink/55">We reply within a few working hours.</p>
+    <div class="mt-7 grid gap-4 sm:grid-cols-2">{% for f in form %}{% if f.name == 'website' %}<div class="hidden" aria-hidden="true">{{ f }}</div>{% else %}<div class="{% if f.name == 'message' or f.name == 'subject' %}sm:col-span-2{% endif %}"><label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}</div>
+    <button class="btn-brass mt-6 w-full !py-4">{% icon 'mail' 'w-5 h-5' %} Send message</button></form>
+</div>
+<div class="container-x mt-16"><div class="aspect-[21/9] overflow-hidden rounded-[28px] bg-sand"><iframe class="h-full w-full" loading="lazy" title="Office location" src="https://maps.google.com/maps?q={{ site.map_embed_query|urlencode }}&z=15&output=embed"></iframe></div></div></section>
+{% endblock %}

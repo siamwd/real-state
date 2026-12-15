@@ -1,0 +1,125 @@
+{% extends 'public/base.html' %}{% load static ui humanize %}
+{% block vendor %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateListing","name":"{{ p.title|escapejs }}","description":"{{ p.summary|default:p.description|truncatechars:300|escapejs }}","url":"{{ request.build_absolute_uri }}",{% if gallery %}"image":["{{ request.scheme }}://{{ request.get_host }}{{ gallery.0 }}"],{% endif %}"datePosted":"{{ p.created_at|date:'c' }}","offers":{"@type":"Offer","price":"{{ p.price }}","priceCurrency":"BDT","availability":"https://schema.org/{% if p.status == 'available' %}InStock{% else %}SoldOut{% endif %}"},"address":{"@type":"PostalAddress","streetAddress":"{{ p.address|escapejs }}","addressLocality":"{{ p.location.name|escapejs }}","addressCountry":"BD"}}</script>
+{% endblock %}
+{% block content %}
+{# ---------- title band ---------- #}
+<section class="bg-ink pb-10 pt-36 text-cream lg:pt-44">
+  <div class="container-x">
+    <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs uppercase tracking-widest text-cream/50"><a href="{% url 'home' %}" class="hover:text-white">Home</a><span>/</span><a href="{% url 'property_list' %}?type={{ p.category.slug }}" class="hover:text-white">{{ p.category.name }}</a><span>/</span><a href="{% url 'property_list' %}?location={{ p.location.slug }}" class="hover:text-white">{{ p.location.name }}</a></nav>
+    <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+      <div class="max-w-3xl">
+        <div class="flex flex-wrap gap-2"><span class="badge bg-white text-ink">{{ p.get_purpose_display }}</span><span class="badge bg-brass text-white">{{ p.category.name }}</span>{% if p.status != 'available' %}<span class="badge bg-red-600 text-white">{{ p.get_status_display }}</span>{% else %}<span class="badge bg-emerald-600 text-white">Available</span>{% endif %}<span class="badge bg-white/10 text-cream">ID {{ p.code }}</span></div>
+        <h1 data-split class="mt-5 font-display text-4xl font-light leading-[1.02] tracking-[-0.03em] sm:text-5xl lg:text-7xl">{{ p.title }}</h1>
+        <p class="mt-3 flex items-center gap-2 text-cream/65">{% icon 'pin' 'w-4 h-4' %}{{ p.address }}, {{ p.location }}</p>
+      </div>
+      <div class="lg:text-right"><div class="text-sm uppercase tracking-widest text-cream/50">{% if p.purpose == 'rent' %}Rent{% else %}Asking price{% endif %}</div>
+        <div class="font-display text-5xl text-brass-light">{{ p.price|bdt }}</div>
+        <div class="mt-1 text-sm text-cream/60">৳ {{ p.price|floatformat:0|intcomma }} {% if p.price_unit != 'total' %}{{ p.get_price_unit_display }}{% endif %}{% if p.is_negotiable %} · Negotiable{% endif %}</div></div>
+    </div>
+  </div>
+</section>
+
+{# ---------- gallery ---------- #}
+<section class="bg-ink pb-12">
+  <div class="container-x">
+    {% if gallery %}
+    <div class="grid h-[420px] grid-cols-4 grid-rows-2 gap-3 sm:h-[540px]">
+      {% for img, cls in tiles %}
+      <button type="button" data-gallery="{{ forloop.counter0 }}" data-clip="{% if forloop.first %}center{% else %}up{% endif %}" data-cursor="Zoom" class="group relative overflow-hidden rounded-[20px] {{ cls }}" aria-label="Open photo {{ forloop.counter }}">
+        <img src="{{ img }}" alt="{{ p.title }} photo {{ forloop.counter }}" class="h-full w-full object-cover transition duration-700 group-hover:scale-105" {% if not forloop.first %}loading="lazy"{% endif %}>
+        {% if forloop.counter == 5 and gallery|length > 5 %}<span class="absolute inset-0 grid place-items-center bg-ink/60 font-display text-2xl text-white">+{{ gallery|length|add:-5 }} photos</span>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    <div class="mt-4 flex flex-wrap gap-3">
+      <button type="button" data-gallery="0" class="btn-glass">{% icon 'image' 'w-4 h-4' %} View all {{ gallery|length }} photos</button>
+      {% if p.youtube_id or p.video_file %}<a href="#video" class="btn-glass">{% icon 'play' 'w-4 h-4' %} Video tour</a>{% endif %}
+      <a href="#map" class="btn-glass">{% icon 'map' 'w-4 h-4' %} Map</a>
+      <button type="button" data-compare="{{ p.pk }}" aria-pressed="{% if p.pk in compare_ids %}true{% else %}false{% endif %}" class="btn-glass aria-pressed:!bg-brass aria-pressed:!border-brass">{% icon 'compare' 'w-4 h-4' %}<span data-compare-label="{{ p.pk }}">{% if p.pk in compare_ids %}Added to compare{% else %}Add to compare{% endif %}</span></button>
+      <button type="button" data-save="{{ p.pk }}" aria-pressed="{% if p.pk in saved_ids %}true{% else %}false{% endif %}" class="save-btn btn-glass aria-pressed:!border-brass">{% icon 'heart' 'w-4 h-4' %}<span>Save</span></button>
+      <button type="button" data-share class="btn-glass">{% icon 'arrow' 'w-4 h-4 -rotate-45' %}<span>Share</span></button>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="py-14 lg:py-20">
+  <div class="container-x grid gap-12 lg:grid-cols-[1fr_400px]">
+    <div class="min-w-0 space-y-14">
+      {# key facts #}
+      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-[24px] bg-ink/10 sm:grid-cols-4">
+        {% for ic, label, val in facts %}<div class="reveal bg-white p-5"><span class="text-brass">{% icon ic 'w-5 h-5' %}</span><div class="mt-3 font-display text-2xl">{{ val }}</div><div class="text-xs uppercase tracking-wider text-ink/50">{{ label }}</div></div>{% endfor %}
+      </div>
+
+      <div><h2 class="font-display text-3xl">About this property</h2>{% if p.summary %}<p class="mt-4 font-display text-xl font-light leading-relaxed text-ink/80">{{ p.summary }}</p>{% endif %}<div class="prose-re mt-5">{{ p.description|linebreaks }}</div></div>
+
+      <div><h2 class="font-display text-3xl">Details</h2>
+        <dl class="mt-6 grid gap-x-10 sm:grid-cols-2">{% for label, val in details %}{% if val %}<div class="flex justify-between border-b border-ink/10 py-3.5 text-[15px]"><dt class="text-ink/55">{{ label }}</dt><dd class="font-medium">{{ val }}</dd></div>{% endif %}{% endfor %}</dl></div>
+
+      {% if p.amenities.all %}<div><h2 class="font-display text-3xl">Amenities</h2>
+        <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">{% for a in p.amenities.all %}<li class="flex items-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-sm shadow-soft"><span class="grid h-8 w-8 place-items-center rounded-full bg-brass-pale text-brass">{% icon a.icon 'w-4 h-4' %}</span>{{ a.name }}</li>{% endfor %}</ul></div>{% endif %}
+
+      {% if floors %}<div><h2 class="font-display text-3xl" data-split>Floor plan</h2>
+        <div class="mt-6 grid gap-5 {% if floors|length > 1 %}sm:grid-cols-2{% endif %}">{% for f in floors %}<a href="{{ f.image.url }}" target="_blank" data-no-transition data-cursor="Open" class="reveal block overflow-hidden rounded-[24px] bg-white ring-1 ring-ink/5"><img src="{{ f.image.url }}" alt="Floor plan" loading="lazy" class="w-full"><span class="block px-5 py-3 text-sm font-medium">{{ f.caption|default:"Layout" }}</span></a>{% endfor %}</div></div>{% endif %}
+
+      {% if nearby %}<div><h2 class="font-display text-3xl" data-split>What's nearby</h2>
+        <ul class="mt-6 grid gap-3 sm:grid-cols-2">{% for n in nearby %}<li class="reveal flex items-center gap-4 rounded-2xl bg-white p-4 shadow-soft"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brass-pale text-brass">{% icon n.icon 'w-5 h-5' %}</span><span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-ink/45">{{ n.kind }}</span><span class="block truncate font-medium">{{ n.name }}</span></span><span class="shrink-0 rounded-full bg-cream px-3 py-1 text-xs font-semibold">{{ n.distance }}</span></li>{% endfor %}</ul></div>{% endif %}
+
+      {% if emi_price %}<div class="grain relative overflow-hidden rounded-[28px] bg-forest p-7 text-cream sm:p-10" data-emi>
+        <div class="flex flex-wrap items-end justify-between gap-4"><div><p class="eyebrow !text-brass-light">Finance this home</p><h2 class="mt-2 font-display text-3xl font-light">Estimated EMI</h2></div><div class="font-display text-4xl text-brass-light" data-o="emi">৳ 0</div></div>
+        <input type="hidden" data-k="price" value="{{ emi_price }}">
+        <div class="mt-8 grid gap-6 sm:grid-cols-3">
+          {% for key, label, min, max, step, val, fmt in emi_small %}<div><div class="flex justify-between text-sm"><label for="d_{{ key }}" class="text-cream/70">{{ label }}</label><output data-o="{{ key }}" class="font-semibold"></output></div><input id="d_{{ key }}" data-k="{{ key }}" type="range" min="{{ min }}" max="{{ max }}" step="{{ step }}" value="{{ val }}" data-fmt="{{ fmt }}" class="range mt-3"></div>{% endfor %}
+        </div>
+        <p class="mt-6 text-xs text-cream/50">Loan of <span data-o="P"></span> · total interest <span data-o="I"></span>. Indicative only.</p></div>{% endif %}
+
+      {% if p.youtube_id or p.video_file %}<div id="video" class="scroll-mt-28"><h2 class="font-display text-3xl">Video tour</h2>
+        <div class="mt-6 aspect-video overflow-hidden rounded-[24px] bg-ink">{% if p.youtube_id %}<iframe class="h-full w-full" src="https://www.youtube-nocookie.com/embed/{{ p.youtube_id }}" title="Video tour of {{ p.title }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>{% else %}<video src="{{ p.video_file.url }}" controls preload="metadata" class="h-full w-full"></video>{% endif %}</div></div>{% endif %}
+
+      <div id="map" class="scroll-mt-28"><h2 class="font-display text-3xl">Location</h2><p class="mt-2 text-ink/60">{{ p.address }}, {{ p.location }}</p>
+        <div class="reveal relative mt-6 aspect-[16/9] overflow-hidden rounded-[24px] bg-sand">{% if p.latitude %}<div data-map data-lat="{{ p.latitude }}" data-lng="{{ p.longitude }}" class="absolute inset-0"></div>{% else %}<iframe class="h-full w-full" loading="lazy" title="Map of {{ p.title }}" src="https://maps.google.com/maps?q={{ p.map_query|urlencode }}&z=15&output=embed"></iframe>{% endif %}</div>
+        <a href="https://www.google.com/maps/search/?api=1&query={{ p.map_query|urlencode }}" target="_blank" rel="noopener" class="btn-line mt-4">{% icon 'compass' 'w-4 h-4' %} Open in Google Maps</a></div>
+    </div>
+
+    {# ---------- sticky contact column ---------- #}
+    <aside id="contact" class="scroll-mt-28">
+      <div class="space-y-5 lg:sticky lg:top-28">
+        <div class="rounded-[28px] bg-white p-7 shadow-lift ring-1 ring-ink/5">
+          <a href="{% if agent %}{{ agent.get_absolute_url }}{% else %}#{% endif %}" class="flex items-center gap-4">{% if agent.photo %}<img src="{{ agent.photo.url }}" alt="" class="h-14 w-14 rounded-full object-cover">{% else %}<span class="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-brass to-forest font-display text-xl text-white">{{ agent.initials|default:"DP" }}</span>{% endif %}<div><div class="font-semibold">{{ agent.name|default:"Property advisor" }}</div><div class="text-sm text-ink/55">{{ agent.designation|default:"Usually replies within 30 min" }}</div>{% if agent %}<div class="mt-0.5 text-xs text-brass">★ {{ agent.rating }} · {{ agent.deals_closed }}+ deals</div>{% endif %}</div></a>
+          <div class="mt-6 grid grid-cols-2 gap-3">
+            <a href="tel:{{ agent.phone|default:site.phone }}" class="btn-ink !px-3" data-magnetic=".2">{% icon 'phone' 'w-4 h-4' %} Call</a>
+            <a href="https://wa.me/{{ agent.whatsapp|default:site.whatsapp }}?text={{ wa_text|urlencode }}" target="_blank" rel="noopener" class="btn !px-3 bg-[#25D366] text-white hover:bg-ink">{% icon 'whatsapp' 'w-4 h-4' %} WhatsApp</a></div>
+          <div data-tabs="{% if inquiry_form.errors %}inq{% else %}visit{% endif %}">
+          <div class="mt-6 grid grid-cols-2 gap-1 rounded-xl bg-cream p-1 text-sm font-semibold" role="tablist">
+            <button type="button" class="rounded-lg py-2.5 transition" data-tab="visit">Book a visit</button><button type="button" class="rounded-lg py-2.5 transition" data-tab="inq">Ask a question</button></div>
+          <form method="post" class="mt-5 space-y-3" data-pane="visit" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="visit">
+            {% for f in visit_form %}{% if f.name == 'website' %}<div class="hidden" aria-hidden="true">{{ f }}</div>{% else %}<div><label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}
+            <button class="btn-brass w-full !py-3.5">{% icon 'calendar' 'w-4 h-4' %} Request visit</button></form>
+          <form method="post" class="mt-5 hidden space-y-3" data-pane="inq" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="inquiry">
+            {% for f in inquiry_form %}{% if f.name == 'website' %}<div class="hidden" aria-hidden="true">{{ f }}</div>{% else %}<div><label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}
+            <button class="btn-brass w-full !py-3.5">{% icon 'mail' 'w-4 h-4' %} Send inquiry</button></form>
+          </div>
+        </div>
+        {% if units_project %}<a href="{{ units_project.get_absolute_url }}" class="group flex items-center gap-4 overflow-hidden rounded-[24px] bg-white p-3 shadow-soft ring-1 ring-ink/5"><img src="{{ units_project.cover.url }}" alt="" class="h-16 w-20 rounded-xl object-cover"><span class="min-w-0 flex-1"><span class="block text-[11px] font-semibold uppercase tracking-wider text-brass">Part of project</span><span class="block truncate font-display text-lg">{{ units_project.name }}</span></span>{% icon 'arrow' 'w-5 h-5 mr-2 transition group-hover:translate-x-1' %}</a>{% endif %}
+        <div class="flex items-center gap-4 rounded-[24px] bg-forest p-6 text-cream"><span class="text-brass-light">{% icon 'shield' 'w-8 h-8' %}</span><p class="text-sm leading-relaxed"><b>Title verified.</b> Our legal team has checked the ownership documents for this listing.</p></div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if similar %}<section class="bg-white py-20"><div class="container-x"><div class="flex items-end justify-between"><h2 class="font-display text-4xl" data-split>You may also like</h2><a href="{% url 'property_list' %}?type={{ p.category.slug }}" class="btn-line">More {{ p.category.name|lower }}s</a></div>
+  <div class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{% for p in similar %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% endfor %}</div></div></section>{% endif %}
+
+{# lightbox #}
+<div id="lightbox" class="fixed inset-0 z-[80] hidden items-center justify-center bg-ink/95 p-4" role="dialog" aria-modal="true" aria-label="Photo gallery">
+  <img id="lbImg" alt="" class="max-h-[86vh] max-w-full rounded-xl object-contain shadow-2xl">
+  <button id="lbClose" class="absolute right-5 top-5 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white hover:text-ink" aria-label="Close">{% icon 'x' %}</button>
+  <button id="lbPrev" class="absolute left-4 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white hover:text-ink" aria-label="Previous">{% icon 'arrow-left' %}</button>
+  <button id="lbNext" class="absolute right-4 grid h-12 w-12 place-items-center rounded-full bg-white/10 text-white hover:bg-white hover:text-ink" aria-label="Next">{% icon 'arrow' %}</button>
+  <div id="lbCount" class="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-4 py-1.5 text-sm text-white"></div>
+</div>
+{{ gallery|json_script:"galleryData" }}
+{% endblock %}
+

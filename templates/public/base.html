@@ -1,0 +1,130 @@
+{% load static ui %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block title %}{{ meta_title|default:'' }}{% if meta_title %}{{ site.site_name }}{% else %}{{ site.meta_title }}{% endif %}{% endblock %}</title>
+<meta name="description" content="{% block meta_desc %}{{ meta_description|default:site.meta_description|truncatechars:165 }}{% endblock %}">
+{% if site.meta_keywords %}<meta name="keywords" content="{{ site.meta_keywords }}">{% endif %}
+<link rel="canonical" href="{{ request.build_absolute_uri }}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{{ site.site_name }}">
+<meta property="og:title" content="{{ meta_title|default:'' }}{{ site.site_name }}">
+<meta property="og:description" content="{{ meta_description|default:site.meta_description|truncatechars:165 }}">
+{% if og_image %}<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ og_image }}">{% endif %}
+<meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0f1a16">
+{% if site.favicon %}<link rel="icon" href="{{ site.favicon.url }}">{% else %}<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230f1a16'/><path d='M8 16 16 9l8 7v8h-5v-5h-6v5H8z' fill='%23c99a5b'/></svg>">{% endif %}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Inter:wght@400;500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+<script>(function(h){h.classList.add(matchMedia('(prefers-reduced-motion: reduce)').matches?'motion-off':'motion-pending');setTimeout(function(){if(h.classList.contains('motion-pending')){h.classList.remove('motion-pending');h.classList.add('motion-off');document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in')})}},4000)})(document.documentElement);</script>
+{% block head %}{% endblock %}
+{% if site.google_analytics_id %}<script async src="https://www.googletagmanager.com/gtag/js?id={{ site.google_analytics_id }}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','{{ site.google_analytics_id }}');</script>{% endif %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"{{ site.site_name|escapejs }}","telephone":"{{ site.phone }}","email":"{{ site.email }}","address":"{{ site.address|escapejs }}","url":"{{ request.scheme }}://{{ request.get_host }}/"}</script>
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[400] focus:rounded focus:bg-white focus:px-4 focus:py-2">Skip to content</a>
+
+{% block preloader %}{% endblock %}
+<div id="pt" aria-hidden="true"></div>
+<div id="scrollBar" aria-hidden="true"></div>
+<div id="cursor" aria-hidden="true"><span id="cursorLabel"></span></div><div id="cursorDot" aria-hidden="true"></div>
+
+<header id="hdr" data-transparent="{% block hdr_transparent %}1{% endblock %}" class="fixed inset-x-0 top-0 z-50 text-white">
+  <div id="navbar" class="transition-[background,box-shadow] duration-500">
+    <div class="container-x flex h-[78px] items-center justify-between gap-6">
+      <a href="{% url 'home' %}" class="flex items-center gap-3" aria-label="{{ site.site_name }} home" data-magnetic=".15">
+        {% if site.logo %}<img src="{{ site.logo.url }}" alt="{{ site.site_name }}" class="h-10 w-auto">{% else %}
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-brass text-white shadow-lg shadow-brass/30">{% icon 'home' 'w-5 h-5' '2' %}</span>
+        <span class="leading-none"><span class="block whitespace-nowrap font-display text-lg font-semibold tracking-tight sm:text-[21px]">{{ site.site_name }}</span><span class="mt-1 hidden text-[10px] font-medium uppercase tracking-[0.24em] opacity-60 sm:block">Real Estate · Bangladesh</span></span>{% endif %}
+      </a>
+      <nav class="hidden items-center gap-7 text-[14.5px] font-medium lg:flex" aria-label="Main">
+        <a href="{% url 'property_list' %}?purpose=sale" class="link-wipe">Buy</a>
+        <a href="{% url 'property_list' %}?purpose=rent" class="link-wipe">Rent</a>
+        <div class="group relative"><button class="link-wipe flex items-center gap-1" aria-haspopup="true">Explore <svg class="h-3 w-3 transition group-hover:rotate-180" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 4 4 4 4-4"/></svg></button>
+          <div class="invisible absolute left-1/2 top-full z-20 w-[560px] -translate-x-1/2 translate-y-3 pt-5 opacity-0 transition duration-300 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
+            <div class="grid grid-cols-2 gap-2 rounded-3xl bg-white p-3 text-ink shadow-lift ring-1 ring-ink/5">
+              {% for c in nav_categories %}<a href="{% url 'property_list' %}?type={{ c.slug }}" class="flex items-center gap-3 rounded-2xl px-3 py-3 transition hover:bg-cream"><span class="grid h-10 w-10 place-items-center rounded-xl bg-brass-pale text-brass">{% icon c.icon 'w-5 h-5' %}</span><span><span class="block text-sm font-semibold">{{ c.name }} <span class="font-normal text-ink/40">{{ c.name_bn }}</span></span><span class="block text-xs text-ink/50">{{ c.description|truncatechars:34 }}</span></span></a>{% endfor %}
+              <a href="{% url 'projects' %}" class="col-span-2 flex items-center justify-between rounded-2xl bg-ink px-5 py-4 text-cream transition hover:bg-forest"><span><span class="block text-sm font-semibold">New projects & developments</span><span class="block text-xs text-cream/60">Pre-launch prices, floor plans and progress updates</span></span>{% icon 'arrow' 'w-5 h-5 text-brass-light' %}</a>
+            </div></div></div>
+        <a href="{% url 'projects' %}" class="link-wipe">Projects</a>
+        <a href="{% url 'agents' %}" class="link-wipe">Advisors</a>
+        <a href="{% url 'blog_list' %}" class="link-wipe">Journal</a>
+        <a href="{% url 'contact' %}" class="link-wipe">Contact</a>
+      </nav>
+      <div class="flex items-center gap-2">
+        <a href="{% url 'saved' %}" class="relative grid h-11 w-11 place-items-center rounded-full transition hover:bg-white/10" aria-label="Saved properties">{% icon 'heart' 'w-5 h-5' %}<span data-saved-count class="absolute right-1 top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brass px-1 text-[10px] font-bold text-white {% if not saved_count %}hidden{% endif %}">{{ saved_count }}</span></a>
+        <a href="tel:{{ site.phone }}" class="hidden h-11 items-center gap-2 px-2 text-sm font-semibold xl:flex">{% icon 'phone' 'w-4 h-4' %}{{ site.phone }}</a>
+        <a href="{% url 'home' %}#book-visit" class="btn-brass hidden !py-2.5 sm:inline-flex" data-magnetic=".3">Book a visit</a>
+        <button id="menuBtn" class="grid h-11 w-11 place-items-center rounded-full lg:hidden" aria-label="Open menu" aria-expanded="false">{% icon 'menu' 'w-6 h-6' %}</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div id="drawer" class="fixed inset-0 z-[90] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="dr-bg absolute inset-0 bg-ink/60 backdrop-blur-sm" data-close></div>
+  <div class="dr-panel absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-ink p-7 text-cream">
+    <div class="mb-10 flex items-center justify-between"><span class="font-display text-xl">{{ site.site_name }}</span><button data-close class="grid h-11 w-11 place-items-center rounded-full bg-white/10" aria-label="Close menu">{% icon 'x' %}</button></div>
+    <nav class="flex flex-col font-display text-4xl font-light">
+      {% for href, label in drawer_links %}<a class="dr-link border-b border-white/10 py-3.5" style="transition-delay:{{ forloop.counter }}5ms" href="{{ href }}">{{ label }}</a>{% endfor %}
+    </nav>
+    <div class="mt-auto grid gap-3 pt-8"><a href="tel:{{ site.phone }}" class="btn-glass">{% icon 'phone' 'w-4 h-4' %} {{ site.phone }}</a><a href="https://wa.me/{{ site.whatsapp }}" class="btn bg-[#25D366] text-white">{% icon 'whatsapp' 'w-4 h-4' %} WhatsApp</a></div>
+  </div>
+</div>
+
+{% if messages %}<div class="pointer-events-none fixed inset-x-0 top-24 z-[70] flex flex-col items-center gap-2 px-4" id="toasts">
+  {% for m in messages %}<div class="toast pointer-events-auto flex max-w-lg items-start gap-3 rounded-2xl bg-ink px-5 py-4 text-sm text-cream shadow-lift animate-rise {% if m.tags == 'error' %}!bg-red-700{% endif %}"><span class="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brass text-white">{% icon 'check' 'w-3 h-3' '3' %}</span><span>{{ m }}</span></div>{% endfor %}
+</div>{% endif %}
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="grain relative overflow-hidden bg-ink text-cream/70">
+  <div class="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brass/20 blur-3xl"></div>
+  <div class="container-x relative">
+    <div class="grid gap-12 border-b border-white/10 py-20 lg:grid-cols-2 lg:items-end">
+      <div><p class="eyebrow !text-brass-light">Property alerts</p><h2 class="mt-4 font-display text-4xl font-light leading-tight text-cream sm:text-5xl" data-split>Be first to hear about <em class="text-brass-light">new listings.</em></h2></div>
+      <form action="{% url 'subscribe' %}" method="post" data-subscribe class="w-full">{% csrf_token %}
+        <div class="grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+          <label class="sr-only" for="subEmail">Email</label><input id="subEmail" name="email" type="email" required placeholder="Your email address" class="rounded-full border border-white/15 bg-white/5 px-6 py-4 text-cream outline-none placeholder:text-cream/40 focus:border-brass">
+          <label class="sr-only" for="subType">Looking for</label><select id="subType" name="category" class="appearance-none rounded-full border border-white/15 bg-white/5 px-5 py-4 text-cream outline-none"><option value="" class="text-ink">Any type</option>{% for c in nav_categories %}<option value="{{ c.pk }}" class="text-ink">{{ c.name }}</option>{% endfor %}</select>
+          <button class="btn-brass !py-4" data-magnetic=".25">Notify me</button></div>
+        <p data-sub-msg class="mt-3 text-sm text-cream/50">Weekly at most. Unsubscribe anytime.</p></form>
+    </div>
+    <div class="grid gap-10 py-16 sm:grid-cols-2 lg:grid-cols-12">
+      <div class="lg:col-span-4"><div class="font-display text-2xl font-semibold text-cream">{{ site.site_name }}</div><p class="mt-4 max-w-sm text-sm leading-7">{{ site.footer_text }}</p>
+        <div class="mt-6 flex gap-3">{% for net, url in social_links %}<a href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ net }}" data-magnetic=".4" class="grid h-11 w-11 place-items-center rounded-full border border-white/15 transition hover:border-brass hover:bg-brass hover:text-white">{% icon net 'w-4 h-4' %}</a>{% endfor %}</div></div>
+      <div class="lg:col-span-2"><h3 class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-cream">Explore</h3><ul class="space-y-3 text-sm">
+        <li><a class="link-wipe hover:text-white" href="{% url 'property_list' %}?purpose=sale">Buy a property</a></li><li><a class="link-wipe hover:text-white" href="{% url 'property_list' %}?purpose=rent">Rent a property</a></li>
+        <li><a class="link-wipe hover:text-white" href="{% url 'property_list' %}?view=map">Map search</a></li><li><a class="link-wipe hover:text-white" href="{% url 'projects' %}">New projects</a></li><li><a class="link-wipe hover:text-white" href="{% url 'compare' %}">Compare</a></li></ul></div>
+      <div class="lg:col-span-2"><h3 class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-cream">Company</h3><ul class="space-y-3 text-sm">
+        <li><a class="link-wipe hover:text-white" href="{% url 'about' %}">About us</a></li><li><a class="link-wipe hover:text-white" href="{% url 'agents' %}">Our advisors</a></li><li><a class="link-wipe hover:text-white" href="{% url 'services' %}">Services</a></li>
+        <li><a class="link-wipe hover:text-white" href="{% url 'blog_list' %}">Journal</a></li><li><a class="link-wipe hover:text-white" href="{% url 'faq' %}">FAQ</a></li></ul></div>
+      <div class="lg:col-span-4"><h3 class="mb-4 text-xs font-semibold uppercase tracking-[0.2em] text-cream">Visit our office</h3>
+        <ul class="space-y-3 text-sm"><li class="flex gap-3">{% icon 'pin' 'w-4 h-4 mt-0.5 shrink-0 text-brass-light' %}{{ site.address }}</li><li class="flex gap-3">{% icon 'phone' 'w-4 h-4 mt-0.5 shrink-0 text-brass-light' %}<a href="tel:{{ site.phone }}" class="hover:text-white">{{ site.phone }}</a></li>
+        <li class="flex gap-3">{% icon 'mail' 'w-4 h-4 mt-0.5 shrink-0 text-brass-light' %}<a href="mailto:{{ site.email }}" class="hover:text-white">{{ site.email }}</a></li><li class="flex gap-3">{% icon 'clock' 'w-4 h-4 mt-0.5 shrink-0 text-brass-light' %}{{ site.office_hours }}</li></ul></div>
+    </div>
+    <div class="overflow-hidden border-t border-white/10 pt-8"><div class="select-none whitespace-nowrap text-center font-display text-[13vw] font-light leading-[0.85] tracking-tight text-cream/[.07]" data-wordmark aria-hidden="true">{{ site.site_name }}</div></div>
+    <div class="flex flex-col justify-between gap-3 py-6 text-xs sm:flex-row"><span>© {% now "Y" %} {{ site.site_name }}. All rights reserved.</span><span>Prices and availability are subject to change.</span></div>
+  </div>
+</footer>
+{% endblock %}
+
+<div class="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
+  <a href="https://wa.me/{{ site.whatsapp }}?text={{ 'Hello, I am interested in a property.'|urlencode }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp" data-magnetic=".3" class="group relative flex items-center gap-2 rounded-full bg-[#25D366] p-3.5 text-white shadow-lift transition-[padding] hover:pr-5"><span class="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-20"></span>{% icon 'whatsapp' 'w-6 h-6 relative' '2' %}<span class="relative hidden text-sm font-semibold group-hover:inline">WhatsApp</span></a>
+  <a href="tel:{{ site.phone }}" aria-label="Call us" data-magnetic=".3" class="grid h-[52px] w-[52px] place-items-center rounded-full bg-ink text-cream shadow-lift transition hover:bg-brass">{% icon 'phone' 'w-5 h-5' %}</a>
+</div>
+<div id="compareBar" class="fixed bottom-5 left-1/2 z-40 -translate-x-1/2 transition-all duration-500 {% if not compare_count %}is-hidden{% endif %}">
+  <a href="{% url 'compare' %}" class="flex items-center gap-3 rounded-full bg-ink py-2.5 pl-5 pr-2.5 text-sm font-medium text-cream shadow-lift">{% icon 'compare' 'w-4 h-4 text-brass-light' %}<span><span id="compareCount">{{ compare_count }}</span> selected to compare</span><span class="rounded-full bg-brass px-4 py-1.5 text-white">Compare</span></a>
+</div>
+
+<script>window.CSRF="{{ csrf_token }}";</script>
+<script src="{% static 'vendor/gsap.min.js' %}" defer></script>
+<script src="{% static 'vendor/ScrollTrigger.min.js' %}" defer></script>
+<script src="{% static 'vendor/lenis.min.js' %}" defer></script>
+{% block vendor %}{% endblock %}
+<script src="{% static 'js/motion.js' %}?v=2" defer></script>
+<script src="{% static 'js/site.js' %}?v=3" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

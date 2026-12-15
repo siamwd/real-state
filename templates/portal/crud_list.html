@@ -1,0 +1,26 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block title %}{{ c.plural }}{% endblock %}{% block page_title %}{{ c.plural }}{% endblock %}
+{% block content %}
+<div class="rounded-2xl bg-white shadow-soft ring-1 ring-ink/5">
+  <form class="flex flex-wrap items-end gap-3 border-b border-ink/10 p-4">
+    <div class="min-w-[220px] flex-1"><input name="q" value="{{ q }}" placeholder="Search {{ c.plural|lower }}…" class="w-full rounded-lg border border-stone-300 px-3 py-2 text-sm outline-none focus:border-brass"></div>
+    {% for f, label, opts in filter_opts %}<select name="{{ f }}" onchange="this.form.submit()" class="rounded-lg border border-stone-300 px-3 py-2 text-sm"><option value="">{{ label }}: all</option>{% for v, l in opts %}<option value="{{ v }}" {% if sel|get_item:f == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>{% endfor %}
+    <button class="rounded-lg bg-stone-100 px-4 py-2 text-sm font-medium hover:bg-stone-200">Filter</button>
+    {% if can_add %}<a href="{% url 'portal:'|add:c.name|add:'_add' %}" class="btn-brass !rounded-lg !py-2">{% icon 'plus' 'w-4 h-4' %} Add {{ c.title|lower }}</a>{% endif %}
+  </form>
+  {% if c.help_text %}<p class="border-b border-ink/5 bg-brass-pale/40 px-4 py-2.5 text-xs text-ink/70">{{ c.help_text }}</p>{% endif %}
+  <div class="overflow-x-auto"><table class="w-full text-sm">
+    <thead class="bg-stone-50 text-left text-[11px] uppercase tracking-wider text-ink/50"><tr>{% if c.thumb %}<th class="px-4 py-3"></th>{% endif %}{% for h in cols %}<th class="px-4 py-3 font-semibold">{{ h }}</th>{% endfor %}<th></th></tr></thead>
+    <tbody class="divide-y divide-ink/5">
+    {% for obj, cells, thumb in rows %}<tr class="hover:bg-stone-50/60">
+      {% if c.thumb %}<td class="w-16 px-4 py-2">{% if thumb %}<img src="{{ thumb }}" alt="" class="h-11 w-14 rounded-md object-cover">{% else %}<div class="h-11 w-14 rounded-md bg-stone-100"></div>{% endif %}</td>{% endif %}
+      {% for v in cells %}<td class="px-4 py-3 {% if forloop.first %}font-medium{% endif %}">{% if v == '✓' %}<span class="text-emerald-600">✓</span>{% else %}{{ v }}{% endif %}</td>{% endfor %}
+      <td class="whitespace-nowrap px-4 py-3 text-right">
+        {% if c.name == 'property' and can_change %}<form method="post" action="{% url 'portal:property_quick' obj.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="field" value="is_featured"><input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="rounded-md px-2 py-1 {% if obj.is_featured %}text-brass{% else %}text-ink/25{% endif %} hover:bg-stone-100" title="Toggle featured">{% icon 'star' 'w-4 h-4 fill-current' %}</button></form>{% endif %}
+        {% for lbl, urlname in c.row_actions %}{% if urlname == 'public' %}<a href="{{ obj.get_absolute_url }}" target="_blank" class="rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100">{{ lbl }} ↗</a>{% else %}<a href="{% url urlname obj.pk %}" class="rounded-md px-2.5 py-1.5 text-xs font-medium hover:bg-stone-100">{{ lbl }}</a>{% endif %}{% endfor %}
+        {% if can_change %}<a href="{% url 'portal:'|add:c.name|add:'_edit' obj.pk %}" class="rounded-md bg-ink px-3 py-1.5 text-xs font-medium text-white hover:bg-brass">{% if c.name == 'message' %}Open{% else %}Edit{% endif %}</a>{% endif %}
+        {% if can_delete %}<a href="{% url 'portal:'|add:c.name|add:'_delete' obj.pk %}" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">Delete</a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="99" class="px-4 py-14 text-center text-ink/40">No {{ c.plural|lower }} found.</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% if page.has_other_pages %}<div class="flex items-center justify-between border-t border-ink/10 p-4 text-sm"><span class="text-ink/50">{{ page.paginator.count }} records</span><div class="flex gap-2">{% if page.has_previous %}<a class="rounded-lg border px-3 py-1.5" href="?{% qs page=page.previous_page_number %}">‹ Prev</a>{% endif %}<span class="px-2 py-1.5">{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a class="rounded-lg border px-3 py-1.5" href="?{% qs page=page.next_page_number %}">Next ›</a>{% endif %}</div></div>{% endif %}
+</div>
+{% endblock %}

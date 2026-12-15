@@ -1,0 +1,11 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block page_title %}New deal{% endblock %}
+{% block content %}<form method="post" class="grid max-w-6xl gap-6 xl:grid-cols-[1fr_340px]">{% csrf_token %}
+<section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5"><p class="mb-5 text-sm text-ink/60">Creating a deal marks the property as <b>Booked</b> (or Rented) and generates the payment schedule: booking money first, then equal installments. Need a new customer? <a href="{% url 'portal:customer_add' %}" target="_blank" class="font-semibold text-brass">Add customer ↗</a></p>{% include 'portal/_fields.html' %}</section>
+<aside class="h-fit rounded-2xl bg-ink p-6 text-cream xl:sticky xl:top-24"><h3 class="font-display text-lg">Schedule preview</h3>
+<dl class="mt-4 space-y-2 text-sm"><div class="flex justify-between"><dt class="text-cream/60">Net price</dt><dd id="pvNet">—</dd></div><div class="flex justify-between"><dt class="text-cream/60">Booking</dt><dd id="pvBook">—</dd></div><div class="flex justify-between"><dt class="text-cream/60">Each installment</dt><dd id="pvEach" class="font-display text-xl text-brass-light">—</dd></div></dl>
+<button class="btn-brass mt-6 w-full !rounded-lg">Create deal & schedule</button></aside></form>{% endblock %}
+{% block scripts %}<script>
+const g=id=>parseFloat(document.getElementById(id).value)||0,f=n=>n.toLocaleString('en-IN',{maximumFractionDigits:0});
+function pv(){const net=g('id_total_price')-g('id_discount'),b=g('id_booking_amount'),n=g('id_installment_count');document.getElementById('pvNet').textContent='৳ '+f(net);document.getElementById('pvBook').textContent='৳ '+f(b);document.getElementById('pvEach').textContent=n?'৳ '+f((net-b)/n)+' × '+n:'one-time ৳ '+f(net-b)}
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',pv));pv();
+</script>{% endblock %}

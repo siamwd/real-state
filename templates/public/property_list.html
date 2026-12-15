@@ -1,0 +1,86 @@
+{% extends 'public/base.html' %}{% load static ui %}
+{% block head %}{% if view == 'map' %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endif %}{% endblock %}
+{% block vendor %}{% if view == 'map' %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endif %}{% endblock %}
+{% block content %}
+{% include 'partials/page_hero.html' with title=heading crumb='Properties' sub='Verified listings across Bangladesh, refreshed daily.' %}
+<section class="py-12 lg:py-16">
+  <div class="container-x grid gap-10 lg:grid-cols-[300px_1fr]">
+    {# ---------- filters ---------- #}
+    <aside>
+      <button type="button" onclick="document.getElementById('filters').classList.toggle('hidden')" class="btn-line mb-4 w-full lg:hidden">{% icon 'sliders' 'w-4 h-4' %} Filters</button>
+      <form id="filters" method="get" class="hidden space-y-6 rounded-[24px] bg-white p-6 shadow-soft ring-1 ring-ink/5 lg:sticky lg:top-28 lg:block">
+        <div class="flex items-center justify-between"><h2 class="font-display text-xl">Refine search</h2><a href="{% url 'property_list' %}" class="text-xs font-semibold uppercase tracking-wider text-brass">Reset</a></div>
+        <div><label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50" for="fq">Keyword</label><input id="fq" name="q" value="{{ request.GET.q }}" placeholder="Area, title, ID…" class="sel !bg-none"></div>
+        <div><span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50">Purpose</span>
+          <div class="grid grid-cols-3 gap-1 rounded-xl bg-cream p-1 text-sm font-medium">
+            {% for v, l in purpose_opts %}<label class="cursor-pointer"><input type="radio" name="purpose" value="{{ v }}" class="peer sr-only" {% if request.GET.purpose|default:'' == v %}checked{% endif %}><span class="block rounded-lg py-2 text-center transition peer-checked:bg-ink peer-checked:text-white">{{ l }}</span></label>{% endfor %}</div></div>
+        <div><span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50">Property type</span>
+          <div class="grid grid-cols-2 gap-2">{% for c in categories %}<label class="cursor-pointer"><input type="radio" name="type" value="{{ c.slug }}" class="peer sr-only" {% if request.GET.type == c.slug %}checked{% endif %}>
+            <span class="flex flex-col items-center gap-1 rounded-xl border border-ink/10 px-2 py-3 text-center text-xs font-medium transition peer-checked:border-brass peer-checked:bg-brass-pale">{% icon c.icon 'w-5 h-5 text-brass' %}{{ c.name }}<span class="text-ink/40">{{ c.n }}</span></span></label>{% endfor %}</div></div>
+        <div><label class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50" for="floc">Location</label>
+          <select id="floc" name="location" class="sel"><option value="">Anywhere</option>{% for c in cities %}<optgroup label="{{ c.name }}"><option value="{{ c.slug }}" {% if request.GET.location == c.slug %}selected{% endif %}>All of {{ c.name }}</option>{% for a in c.children.all %}<option value="{{ a.slug }}" {% if request.GET.location == a.slug %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></div>
+        <div><span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50">Price (৳)</span>
+          <div class="grid grid-cols-2 gap-2"><input name="min_price" type="number" min="0" value="{{ request.GET.min_price }}" placeholder="Min" class="sel !bg-none"><input name="max_price" type="number" min="0" value="{{ request.GET.max_price }}" placeholder="Max" class="sel !bg-none"></div>
+          <select name="budget" class="sel mt-2">{% for v, l in budgets %}<option value="{{ v }}" {% if request.GET.budget == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <div class="grid grid-cols-2 gap-3">
+          {% for key, label in bedbath %}<div><span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50">{{ label }}</span>
+            <select name="{{ key }}" class="sel"><option value="">Any</option>{% for n in "12345" %}<option value="{{ n }}" {% if request.GET|get_item:key == n %}selected{% endif %}>{{ n }}+</option>{% endfor %}</select></div>{% endfor %}</div>
+        <div><span class="mb-2 block text-xs font-semibold uppercase tracking-wider text-ink/50">Size</span>
+          <div class="grid grid-cols-2 gap-2"><input name="min_area" type="number" min="0" value="{{ request.GET.min_area }}" placeholder="Min" class="sel !bg-none"><input name="max_area" type="number" min="0" value="{{ request.GET.max_area }}" placeholder="Max" class="sel !bg-none"></div></div>
+        <details {% if sel_amen %}open{% endif %}><summary class="cursor-pointer text-xs font-semibold uppercase tracking-wider text-ink/50">Amenities</summary>
+          <div class="mt-3 grid grid-cols-1 gap-2 text-sm">{% for a in amenities %}<label class="flex items-center gap-2"><input type="checkbox" name="amenity" value="{{ a.id }}" class="h-4 w-4 accent-[#a8743a]" {% if a.id|stringformat:'s' in sel_amen %}checked{% endif %}>{{ a.name }}</label>{% endfor %}</div></details>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="status" value="available" class="h-4 w-4 accent-[#a8743a]" {% if request.GET.status %}checked{% endif %}> Available only</label>
+        <input type="hidden" name="sort" value="{{ request.GET.sort }}"><input type="hidden" name="view" value="{{ view }}">
+        <button class="btn-brass w-full">{% icon 'search' 'w-4 h-4' %} Show results</button>
+      </form>
+    </aside>
+
+    {# ---------- results ---------- #}
+    <div>
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <p class="text-ink/60"><b class="font-display text-2xl font-medium text-ink">{{ total }}</b> propert{{ total|pluralize:"y,ies" }} found</p>
+        <div class="flex items-center gap-3">
+          <form method="get" class="flex items-center gap-2">{% for k, vals in request.GET.lists %}{% if k != 'sort' and k != 'page' %}{% for v in vals %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
+            <label for="sort" class="text-sm text-ink/50">Sort</label><select id="sort" name="sort" onchange="this.form.submit()" class="sel !w-auto !py-2 text-sm">{% for v, l in sorts %}<option value="{{ v }}" {% if request.GET.sort == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></form>
+          <div class="flex rounded-full bg-white p-1 shadow-soft">
+            <a href="?{% qs view='grid' page='' %}" class="grid h-9 w-9 place-items-center rounded-full {% if view == 'grid' %}bg-ink text-white{% endif %}" aria-label="Grid view">{% icon 'grid' 'w-4 h-4' %}</a>
+            <a href="?{% qs view='list' page='' %}" class="grid h-9 w-9 place-items-center rounded-full {% if view == 'list' %}bg-ink text-white{% endif %}" aria-label="List view">{% icon 'menu' 'w-4 h-4' %}</a>
+            <a href="?{% qs view='map' page='' %}" class="grid h-9 w-9 place-items-center rounded-full {% if view == 'map' %}bg-ink text-white{% endif %}" aria-label="Map view">{% icon 'map' 'w-4 h-4' %}</a></div>
+        </div>
+      </div>
+      {% if view == 'map' %}
+      <div class="reveal grid overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-ink/5 xl:h-[720px] xl:grid-cols-[340px_1fr]">
+        <div class="flex flex-col border-b border-ink/10 xl:border-b-0 xl:border-r"><div class="border-b border-ink/10 px-5 py-4 font-display text-lg"><span id="mapListCount">…</span> on the map</div>
+          <div id="mapList" class="max-h-[320px] flex-1 space-y-1 overflow-y-auto p-2 xl:max-h-none" data-lenis-prevent></div></div>
+        <div class="relative h-[480px] xl:h-auto"><div data-map="{{ map_params }}" data-list="mapList" class="absolute inset-0"></div></div>
+      </div>
+      {% elif page.object_list %}
+      <div class="grid gap-7 {% if view == 'grid' %}sm:grid-cols-2 xl:grid-cols-3{% endif %}">
+        {% for p in page %}
+          {% if view == 'list' %}
+          <article class="card-prop group sm:!flex-row">
+            <a href="{{ p.get_absolute_url }}" class="relative block aspect-[4/3] shrink-0 overflow-hidden sm:aspect-auto sm:w-80">{% if p.cover_url %}<img src="{{ p.cover_url }}" alt="{{ p.title }}" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-105">{% endif %}<span class="badge absolute left-4 top-4 bg-white text-ink">{{ p.get_purpose_display }}</span></a>
+            <div class="flex flex-1 flex-col p-6"><div class="flex items-start justify-between gap-4"><div><div class="text-xs font-medium uppercase tracking-wider text-brass">{{ p.category.name }} · {{ p.code }}</div><h3 class="mt-1 font-display text-2xl"><a href="{{ p.get_absolute_url }}">{{ p.title }}</a></h3><p class="mt-1 flex items-center gap-1.5 text-sm text-ink/60">{% icon 'pin' 'w-4 h-4' %}{{ p.location }}</p></div>
+              <div class="text-right"><div class="font-display text-2xl text-brass">{{ p.price|bdt }}</div>{% if p.price_unit != 'total' %}<div class="text-xs text-ink/50">{{ p.get_price_unit_display }}</div>{% endif %}</div></div>
+              <p class="mt-3 line-clamp-2 text-sm text-ink/60">{{ p.summary|default:p.description }}</p>
+              <div class="mt-auto flex flex-wrap items-center gap-5 pt-4 text-sm text-ink/70">{% if p.bedrooms %}<span class="flex items-center gap-1.5">{% icon 'bed' 'w-4 h-4' %}{{ p.bedrooms }} Beds</span>{% endif %}{% if p.bathrooms %}<span class="flex items-center gap-1.5">{% icon 'bath' 'w-4 h-4' %}{{ p.bathrooms }} Baths</span>{% endif %}<span class="flex items-center gap-1.5">{% icon 'area' 'w-4 h-4' %}{{ p.area_size|num }} {{ p.get_area_unit_display }}</span>
+                <button type="button" data-compare="{{ p.pk }}" aria-pressed="{% if p.pk in compare_ids %}true{% else %}false{% endif %}" class="ml-auto flex items-center gap-1.5 rounded-full border border-ink/15 px-3 py-1.5 text-xs font-semibold aria-pressed:border-brass aria-pressed:bg-brass aria-pressed:text-white">{% icon 'compare' 'w-3.5 h-3.5' %}Compare</button></div></div>
+          </article>
+          {% else %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% endif %}
+        {% endfor %}
+      </div>
+      {% if page.has_other_pages and view != 'map' %}
+      <nav class="mt-12 flex items-center justify-center gap-2" aria-label="Pagination">
+        {% if page.has_previous %}<a href="?{% qs page=page.previous_page_number %}" class="grid h-11 w-11 place-items-center rounded-full border border-ink/15 hover:bg-ink hover:text-white" aria-label="Previous page">{% icon 'arrow-left' 'w-4 h-4' %}</a>{% endif %}
+        {% for n in page.paginator.page_range %}{% if n == page.number %}<span class="grid h-11 w-11 place-items-center rounded-full bg-ink font-semibold text-white">{{ n }}</span>{% elif n > page.number|add:-3 and n < page.number|add:3 %}<a href="?{% qs page=n %}" class="grid h-11 w-11 place-items-center rounded-full hover:bg-white">{{ n }}</a>{% endif %}{% endfor %}
+        {% if page.has_next %}<a href="?{% qs page=page.next_page_number %}" class="grid h-11 w-11 place-items-center rounded-full border border-ink/15 hover:bg-ink hover:text-white" aria-label="Next page">{% icon 'arrow' 'w-4 h-4' %}</a>{% endif %}
+      </nav>{% endif %}
+      {% else %}
+      <div class="rounded-[28px] bg-white p-14 text-center shadow-soft"><span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brass-pale text-brass">{% icon 'search' 'w-7 h-7' %}</span>
+        <h3 class="mt-6 font-display text-3xl">No exact matches</h3><p class="mx-auto mt-2 max-w-md text-ink/60">Try widening your budget or location — or tell us what you need and we'll find it off-market.</p>
+        <div class="mt-6 flex justify-center gap-3"><a href="{% url 'property_list' %}" class="btn-line">Clear filters</a><a href="https://wa.me/{{ site.whatsapp }}" class="btn-brass">Ask an advisor</a></div></div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

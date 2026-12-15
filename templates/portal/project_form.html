@@ -1,0 +1,14 @@
+{% extends 'portal/base.html' %}{% load ui %}{% block page_title %}{% if obj %}Edit project{% else %}New project{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="grid gap-6 xl:grid-cols-[1fr_340px]">{% csrf_token %}
+  <section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5">{% include 'portal/_fields.html' %}</section>
+  <aside class="space-y-6"><section class="rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5 xl:sticky xl:top-24">
+    <h2 class="font-display text-lg">Images</h2>
+    <label class="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-ink/55">Gallery photos</label><input type="file" name="gallery" accept="image/*" multiple class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-ink file:px-3 file:py-2 file:text-white">
+    <label class="mb-1.5 mt-4 block text-xs font-semibold uppercase tracking-wider text-ink/55">Floor plans</label><input type="file" name="floorplans" accept="image/*" multiple class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-stone-200 file:px-3 file:py-2">
+    <div class="mt-6 grid gap-2"><button class="btn-ink !rounded-lg">Save project</button><button name="_continue" value="1" class="btn-line !rounded-lg">Save & keep editing</button></div></section></aside>
+</form>
+{% if images %}<section class="mt-6 rounded-2xl bg-white p-6 shadow-soft"><h2 class="font-display text-lg">Uploaded images</h2><div class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">{% for img in images %}
+<div class="relative overflow-hidden rounded-xl ring-1 ring-ink/10">{% if img.kind == 'floor' %}<span class="absolute left-2 top-2 rounded bg-ink px-1.5 py-0.5 text-[10px] font-semibold text-white">Floor plan</span>{% endif %}<img src="{{ img.image.url }}" alt="" class="aspect-[4/3] w-full object-cover">
+<form method="post" action="{% url 'portal:project_image_delete' img.pk %}" class="bg-stone-50 p-1.5 text-right">{% csrf_token %}<button onclick="return confirm('Delete image?')" class="rounded px-2 py-1 text-xs text-red-600 hover:bg-white">Delete</button></form></div>{% endfor %}</div></section>{% endif %}
+{% endblock %}

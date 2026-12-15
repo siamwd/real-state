@@ -1,0 +1,417 @@
+{% extends 'public/base.html' %}{% load static ui humanize %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block vendor %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endblock %}
+
+{% block preloader %}
+<div id="preloader" aria-hidden="true">
+  <div id="plInner" class="w-[min(80vw,420px)] text-center">
+    <div id="plLogo" class="flex items-center justify-center gap-3"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-brass text-white">{% icon 'home' 'w-6 h-6' '2' %}</span><span class="font-display text-3xl">{{ site.site_name }}</span></div>
+    <div class="mt-10 flex items-end justify-between text-xs uppercase tracking-[0.3em] text-cream/50"><span>Finding your place</span><span class="font-display text-4xl tracking-normal text-brass-light"><span id="plNum">0</span>%</span></div>
+    <div class="mt-3 h-px w-full bg-white/10"><div id="plBar" class="h-px origin-left scale-x-0 bg-brass-light"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+{# ======================= 1. HERO ======================= #}
+<section data-hero class="relative bg-cream" aria-label="Find your property">
+  <div data-hero-frame class="grain relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-white" style="clip-path: inset(0% 0% 0% 0% round 0px)">
+    <div class="absolute inset-0 -z-10" data-hero-media>
+      {% for b in banners %}<div class="hero-slide absolute inset-0 {% if forloop.first %}is-active{% endif %}"><img src="{{ b.image.url }}" alt="" class="h-full w-full object-cover" {% if not forloop.first %}loading="lazy"{% endif %} fetchpriority="{% if forloop.first %}high{% else %}low{% endif %}"></div>{% endfor %}
+      <div class="absolute inset-0 bg-gradient-to-r from-ink/90 via-ink/50 to-ink/5"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/0 to-ink/60"></div>
+    </div>
+
+    <div data-hero-content class="container-x relative flex flex-1 flex-col justify-center pb-8 pt-36 lg:pt-40">
+      <div class="grid items-end gap-10 lg:grid-cols-[1fr_340px]">
+        <div class="max-w-4xl">
+          {% with b=banners.0 %}
+          <p class="eyebrow !text-brass-light" data-hero-fade>{{ b.eyebrow|default:"Verified homes across Bangladesh" }}</p>
+          {% with parts=b.title_parts %}<h1 data-split class="mt-6 font-display text-[46px] font-light leading-[0.95] tracking-[-0.035em] sm:text-7xl lg:text-[104px]">{{ parts.0 }}{% if parts.1 %}<em class="font-normal italic text-brass-light">{{ parts.1 }}</em>{% endif %}{{ parts.2 }}</h1>{% endwith %}
+          <p class="mt-7 max-w-xl text-lg leading-relaxed text-white/70" data-hero-fade>{{ b.subtitle }}</p>
+          {% endwith %}
+        </div>
+        {% if hero_pick %}
+        <a href="{{ hero_pick.get_absolute_url }}" data-hero-fade data-tilt data-cursor="View" class="group hidden overflow-hidden rounded-[26px] border border-white/15 bg-white/10 p-2.5 backdrop-blur-xl lg:block">
+          <div class="relative aspect-[4/3] overflow-hidden rounded-[18px]"><img src="{{ hero_pick.cover_url }}" alt="" class="h-full w-full object-cover transition duration-[1.4s] group-hover:scale-110"><span class="badge absolute left-3 top-3 bg-brass text-white">Featured now</span></div>
+          <div class="flex items-center justify-between gap-3 px-2 pb-1.5 pt-3"><div class="min-w-0"><div class="truncate font-display text-lg">{{ hero_pick.title }}</div><div class="truncate text-xs text-white/60">{{ hero_pick.location }}</div></div><div class="shrink-0 font-display text-xl text-brass-light">{{ hero_pick.price|bdt }}</div></div>
+        </a>{% endif %}
+      </div>
+
+      {# search #}
+      <form action="{% url 'property_list' %}" method="get" class="relative mt-12 max-w-5xl" role="search" data-hero-fade>
+        <div class="flex gap-1">
+          {% for v, l in purpose_tabs %}<label class="cursor-pointer"><input type="radio" name="purpose" value="{{ v }}" class="peer sr-only" {% if forloop.first %}checked{% endif %}><span class="block rounded-t-2xl px-6 py-3 text-sm font-semibold text-white/70 transition peer-checked:bg-white peer-checked:text-ink">{{ l }}</span></label>{% endfor %}
+        </div>
+        <div class="grid gap-px rounded-b-[28px] rounded-tr-[28px] bg-ink/10 text-ink shadow-2xl sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr_auto]">
+          <label class="relative flex flex-col rounded-bl-[28px] bg-white px-6 py-4 sm:rounded-bl-none lg:rounded-bl-[28px]"><span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45">Search</span>
+            <input name="q" data-instant="heroSuggest" autocomplete="off" placeholder="Area, project or property ID" class="mt-1 w-full bg-transparent text-[15px] font-medium outline-none placeholder:text-ink/35">
+            <div id="heroSuggest" class="absolute left-0 right-0 top-full z-30 mt-2 hidden max-h-[60vh] overflow-y-auto rounded-2xl bg-white py-2 shadow-lift ring-1 ring-ink/10 lg:w-[160%]" data-lenis-prevent></div></label>
+          <label class="flex flex-col bg-white px-6 py-4"><span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45">Location</span>
+            <select name="location" class="mt-1 w-full appearance-none bg-transparent text-[15px] font-medium outline-none"><option value="">Anywhere</option>{% for c in cities %}<optgroup label="{{ c.name }}"><option value="{{ c.slug }}">All of {{ c.name }}</option>{% for a in c.children.all %}<option value="{{ a.slug }}">{{ a.name }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+          <label class="flex flex-col bg-white px-6 py-4"><span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45">Type</span>
+            <select name="type" class="mt-1 w-full appearance-none bg-transparent text-[15px] font-medium outline-none"><option value="">All types</option>{% for c in categories %}<option value="{{ c.slug }}">{{ c.name }} · {{ c.name_bn }}</option>{% endfor %}</select></label>
+          <label class="flex flex-col bg-white px-6 py-4"><span class="text-[11px] font-semibold uppercase tracking-wider text-ink/45">Budget</span>
+            <select name="budget" class="mt-1 w-full appearance-none bg-transparent text-[15px] font-medium outline-none">{% for v, l in budgets %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+          <div class="flex items-center rounded-b-[28px] bg-white p-3 sm:col-span-2 lg:col-span-1 lg:rounded-bl-none lg:rounded-br-[28px] lg:rounded-tr-[28px]"><button class="btn-brass h-full w-full !rounded-[20px] !px-8 !py-4 text-base" data-magnetic=".2">{% icon 'search' 'w-5 h-5' '2' %}<span>Search</span></button></div>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center gap-2 text-sm"><span class="mr-1 text-white/55">Trending:</span>{% for a in areas|slice:":5" %}<a href="{% url 'property_list' %}?location={{ a.slug }}" class="chip">{{ a.name }}</a>{% endfor %}<a href="{% url 'property_list' %}?view=map" class="chip !border-brass-light/50 !text-brass-light">{% icon 'map' 'w-3.5 h-3.5 mr-1' %}Map search</a></div>
+      </form>
+    </div>
+
+    <div class="relative border-t border-white/10 bg-ink/30 backdrop-blur-md" data-hero-fade>
+      <div class="container-x flex flex-wrap items-center justify-between gap-6 py-5">
+        <div class="flex flex-wrap gap-x-12 gap-y-3">
+          {% for n, l in hero_stats %}<div><div class="font-display text-3xl font-light"><span data-count="{{ n }}">{{ n|intcomma }}</span>{% if forloop.last %} yrs{% else %}+{% endif %}</div><div class="text-[11px] uppercase tracking-widest text-white/50">{{ l }}</div></div>{% endfor %}
+        </div>
+        <div class="flex items-center gap-5">
+          <span class="hidden items-center gap-2 text-xs uppercase tracking-widest text-white/50 md:flex"><span class="relative h-8 w-5 rounded-full border border-white/30"><span class="absolute left-1/2 top-1.5 h-1.5 w-1 -translate-x-1/2 animate-bounce rounded-full bg-white/70"></span></span>Scroll</span>
+          {% if banners|length > 1 %}<span class="font-display text-sm text-white/60"><span id="slideNo">01</span> / {{ banners|length|stringformat:"02d" }}</span>
+          <div class="h-px w-20 bg-white/20"><div id="slideBar" class="h-px origin-left scale-x-0 bg-brass-light"></div></div>
+          <button id="prevSlide" class="grid h-11 w-11 place-items-center rounded-full border border-white/25 transition hover:bg-white hover:text-ink" aria-label="Previous slide" data-magnetic=".4">{% icon 'arrow-left' 'w-4 h-4' %}</button>
+          <button id="nextSlide" class="grid h-11 w-11 place-items-center rounded-full border border-white/25 transition hover:bg-white hover:text-ink" aria-label="Next slide" data-magnetic=".4">{% icon 'arrow' 'w-4 h-4' %}</button>{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ======================= 2. VELOCITY MARQUEE ======================= #}
+<section class="overflow-hidden py-14 lg:py-20" aria-hidden="true">
+  <div data-velocity class="overflow-hidden"><div class="flex w-max items-center gap-10 whitespace-nowrap font-display text-6xl font-light italic sm:text-8xl lg:text-[9rem]">
+    {% for r in "12" %}{% for a in marquee %}<span class="{% cycle 'text-ink' 'txt-outline' %}">{{ a }}</span><span class="text-3xl text-brass not-italic">✦</span>{% endfor %}{% endfor %}
+  </div></div>
+  <div data-velocity="reverse" class="mt-4 overflow-hidden"><div class="flex w-max items-center gap-10 whitespace-nowrap text-sm font-semibold uppercase tracking-[0.35em] text-ink/35">
+    {% for r in "1234" %}<span>Verified titles</span><span class="text-brass">●</span><span>RAJUK approved</span><span class="text-brass">●</span><span>Bank-loan support</span><span class="text-brass">●</span><span>Zero hidden charges</span><span class="text-brass">●</span><span>Free legal check</span><span class="text-brass">●</span>{% endfor %}
+  </div></div>
+</section>
+
+{# ======================= 3. MANIFESTO ======================= #}
+<section class="pb-24 lg:pb-36" aria-labelledby="mani-h">
+  <div class="container-x grid gap-14 lg:grid-cols-[1.35fr_1fr] lg:items-center">
+    <div>
+      <p class="eyebrow">Who we are</p>
+      <h2 id="mani-h" class="sr-only">About {{ site.site_name }}</h2>
+      <p data-highlight class="mt-8 font-display text-3xl font-light leading-[1.25] text-ink sm:text-[2.6rem] lg:text-[3.1rem]">For {{ site.years_experience }} years we have helped {{ site.happy_clients|intcomma }} families find homes worth coming back to — every title verified, every taka accounted for, and an advisor on your side long after the keys are handed over.</p>
+      <div class="mt-14 grid grid-cols-2 gap-8 border-t border-ink/10 pt-10 sm:grid-cols-4">
+        {% for n, l, suf in mani_stats %}<div class="reveal"><div class="font-display text-4xl text-ink"><span data-count="{{ n }}">{{ n }}</span>{{ suf }}</div><div class="mt-1 text-xs uppercase tracking-widest text-ink/45">{{ l }}</div></div>{% endfor %}
+      </div>
+    </div>
+    <div class="relative">
+      <div data-clip="center" class="aspect-[4/5] overflow-hidden rounded-[32px]">{% with b=banners.1|default:banners.0 %}<img src="{{ b.image.url }}" alt="" loading="lazy" class="h-full w-full scale-110 object-cover" data-parallax=".08">{% endwith %}</div>
+      <a href="{% url 'about' %}" data-magnetic=".3" data-cursor="Read" class="absolute -bottom-8 -left-6 grid h-36 w-36 place-items-center rounded-full bg-brass text-center text-sm font-semibold text-white shadow-lift sm:-left-10">
+        <svg class="absolute inset-0 h-full w-full animate-[spin_18s_linear_infinite]" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="circ" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0"/></defs><text font-size="8.2" letter-spacing="2.6" fill="currentColor"><textPath href="#circ">OUR STORY · OUR STORY · OUR STORY ·</textPath></text></svg>{% icon 'arrow' 'w-6 h-6 -rotate-45' '2' %}</a>
+    </div>
+  </div>
+</section>
+
+{# ======================= 4. CATEGORIES ACCORDION ======================= #}
+<section class="pb-24 lg:pb-32" aria-labelledby="cat-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div><p class="eyebrow">What are you looking for?</p><h2 id="cat-h" class="h-section mt-4 max-w-2xl" data-split>Every kind of address, <em class="text-brass">one trusted</em> partner.</h2></div>
+      <p class="max-w-md text-ink/60 reveal">Hover to explore. From a plot to build on, to a ready flat in Gulshan or a floor for your growing team.</p>
+    </div>
+    <div data-accordion class="mt-14 flex flex-col gap-4 lg:h-[560px] lg:flex-row">
+      {% for c in categories %}
+      <a href="{% url 'property_list' %}?type={{ c.slug }}" data-acc-item data-cursor="Explore" class="reveal group relative isolate flex min-h-[260px] flex-col justify-end overflow-hidden rounded-[28px] p-7 text-white lg:min-h-0">
+        {% if c.image %}<img src="{{ c.image.url }}" alt="" loading="lazy" class="absolute inset-0 -z-10 h-full w-full object-cover transition duration-[1.6s] group-hover:scale-105">{% endif %}
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink/90 via-ink/25 to-ink/10"></div>
+        <span class="absolute left-7 top-7 grid h-12 w-12 place-items-center rounded-2xl bg-white/15 backdrop-blur-md">{% icon c.icon 'w-6 h-6' %}</span>
+        <span class="absolute right-7 top-7 font-display text-sm text-white/60">0{{ forloop.counter }}</span>
+        <span class="acc-v absolute bottom-7 left-7 hidden font-display text-3xl lg:block">{{ c.name }}</span>
+        <div class="acc-more">
+          <span class="text-sm text-white/70">{{ c.name_bn }}</span>
+          <h3 class="font-display text-4xl font-medium">{{ c.name }}</h3>
+          <p class="mt-2 max-w-xs text-sm text-white/75">{{ c.description }}</p>
+          <span class="mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink">{{ c.n }} listing{{ c.n|pluralize }} {% icon 'arrow' 'w-4 h-4' %}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= 5. FEATURED — PINNED HORIZONTAL ======================= #}
+{% if featured %}
+<section data-hscroll class="grain relative overflow-hidden bg-ink text-cream" aria-labelledby="feat-h">
+  <div class="pointer-events-none absolute -left-40 top-20 h-[520px] w-[520px] rounded-full bg-forest blur-[130px]"></div>
+  <div class="relative flex min-h-screen flex-col justify-center py-20 lg:py-0">
+    <div data-track id="featTrack" class="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto px-5 sm:px-8 lg:snap-none lg:overflow-visible lg:pl-[max(2rem,calc((100vw-1320px)/2+2rem))] lg:pr-24">
+      <div class="flex w-[86vw] shrink-0 snap-start flex-col justify-center pr-6 sm:w-[440px] lg:w-[460px]">
+        <p class="eyebrow !text-brass-light">Handpicked</p>
+        <h2 id="feat-h" class="mt-5 font-display text-5xl font-light leading-[1.02] lg:text-7xl" data-split>Featured <em class="text-brass-light">residences</em></h2>
+        <p class="mt-6 max-w-sm text-cream/60">A rotating edit of our most exceptional homes, plots and workspaces — each personally inspected by our team.</p>
+        <div class="mt-10 hidden items-center gap-4 lg:flex"><span class="font-display text-2xl text-brass-light" data-hindex>01</span><div class="h-px w-40 bg-white/15"><div data-hprogress class="h-px origin-left scale-x-0 bg-brass-light"></div></div><span class="font-display text-2xl text-cream/40">{{ featured|length|stringformat:"02d" }}</span></div>
+        <a href="{% url 'property_list' %}?featured=1" class="btn-glass mt-10 w-fit" data-magnetic=".3">View all featured {% icon 'arrow' 'w-4 h-4' %}</a>
+      </div>
+      {% for p in featured %}
+      <article class="group relative w-[86vw] shrink-0 snap-start sm:w-[560px] lg:w-[min(46vw,680px)]">
+        <a href="{{ p.get_absolute_url }}" data-cursor="View" class="relative block aspect-[4/5] overflow-hidden rounded-[32px] sm:aspect-[16/12]">
+          {% if p.cover_url %}<img src="{{ p.cover_url }}" alt="{{ p.title }}" loading="lazy" class="-ml-[12%] h-full w-[124%] max-w-none object-cover">{% endif %}
+          <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/10 to-transparent"></div>
+          <div class="absolute left-6 top-6 flex gap-2"><span class="badge bg-white text-ink">{{ p.get_purpose_display }}</span><span class="badge bg-brass text-white">{{ p.category.name }}</span></div>
+          <span class="absolute right-6 top-6 font-display text-5xl font-light text-white/30">{{ forloop.counter|stringformat:"02d" }}</span>
+          <div class="absolute inset-x-0 bottom-0 p-7 lg:p-9">
+            <p class="flex items-center gap-1.5 text-sm text-white/70">{% icon 'pin' 'w-4 h-4' %}{{ p.location }}</p>
+            <h3 class="mt-2 font-display text-3xl font-light text-white lg:text-4xl">{{ p.title }}</h3>
+            <div class="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-white/15 pt-5">
+              <div class="flex gap-5 text-sm text-white/80">{% if p.bedrooms %}<span class="flex items-center gap-1.5">{% icon 'bed' 'w-4 h-4' %}{{ p.bedrooms }}</span>{% endif %}{% if p.bathrooms %}<span class="flex items-center gap-1.5">{% icon 'bath' 'w-4 h-4' %}{{ p.bathrooms }}</span>{% endif %}<span class="flex items-center gap-1.5">{% icon 'area' 'w-4 h-4' %}{{ p.area_size|num }} {{ p.get_area_unit_display }}</span></div>
+              <div class="font-display text-3xl text-brass-light">{{ p.price|bdt }}{% if p.price_unit != 'total' %}<span class="text-sm text-white/60"> {{ p.get_price_unit_display }}</span>{% endif %}</div>
+            </div>
+          </div>
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 6. MAP EXPLORER ======================= #}
+<section class="py-24 lg:py-32" aria-labelledby="map-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div><p class="eyebrow">Explore on the map</p><h2 id="map-h" class="h-section mt-4 max-w-2xl" data-split>See <em class="text-brass">exactly</em> where you'd live.</h2></div>
+      <a href="{% url 'property_list' %}?view=map" class="btn-line reveal" data-magnetic=".25">Open full map search {% icon 'arrow' 'w-4 h-4' %}</a>
+    </div>
+    <div class="reveal mt-12 grid overflow-hidden rounded-[32px] bg-white shadow-lift ring-1 ring-ink/5 lg:h-[620px] lg:grid-cols-[380px_1fr]">
+      <div class="flex flex-col border-b border-ink/10 lg:border-b-0 lg:border-r">
+        <div class="flex items-center justify-between border-b border-ink/10 px-5 py-4"><span class="font-display text-xl"><span id="homeMapListCount">…</span> homes on the map</span><span class="text-xs text-ink/45">Hover to locate</span></div>
+        <div id="homeMapList" class="max-h-[340px] flex-1 space-y-1 overflow-y-auto p-2 lg:max-h-none" data-lenis-prevent></div>
+      </div>
+      <div class="relative h-[420px] lg:h-auto"><div data-map="status=available&location=dhaka" data-list="homeMapList" data-fallback-lat="23.8103" data-fallback-lng="90.4125" data-fallback-label="Dhaka" class="absolute inset-0"></div></div>
+    </div>
+  </div>
+</section>
+
+{# ======================= 7. NEW PROJECTS ======================= #}
+{% if projects %}
+<section class="bg-cream-2 py-24 lg:py-32" aria-labelledby="proj-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+      <div><p class="eyebrow">New developments</p><h2 id="proj-h" class="h-section mt-4" data-split>Projects <em class="text-brass">shaping</em> the skyline</h2></div>
+      <a href="{% url 'projects' %}" class="btn-line reveal" data-magnetic=".25">All projects {% icon 'arrow' 'w-4 h-4' %}</a>
+    </div>
+    <div class="mt-14 grid gap-8 lg:grid-cols-3">
+      {% for pr in projects %}
+      <a href="{{ pr.get_absolute_url }}" class="group {% if forloop.first %}lg:col-span-2 lg:row-span-2{% endif %}" data-cursor="View">
+        <div data-clip class="relative overflow-hidden rounded-[28px] {% if forloop.first %}aspect-[16/11]{% else %}aspect-[16/10]{% endif %}">
+          <img src="{{ pr.cover.url }}" alt="{{ pr.name }}" loading="lazy" class="h-full w-full object-cover transition duration-[1.4s] group-hover:scale-105">
+          <span class="badge absolute left-5 top-5 {% if pr.status == 'ready' %}bg-emerald-600 text-white{% elif pr.status == 'upcoming' %}bg-white text-ink{% else %}bg-brass text-white{% endif %}">{{ pr.get_status_display }}</span>
+        </div>
+        <div class="mt-5 flex items-start justify-between gap-4">
+          <div class="min-w-0"><div class="text-xs font-semibold uppercase tracking-wider text-ink/45">{{ pr.developer }} · {{ pr.location }}</div><h3 class="mt-1 font-display {% if forloop.first %}text-3xl lg:text-4xl{% else %}text-2xl{% endif %} link-wipe">{{ pr.name }}</h3>{% if forloop.first %}<p class="mt-2 max-w-xl text-ink/60">{{ pr.summary }}</p>{% endif %}</div>
+          <div class="shrink-0 text-right"><div class="text-[11px] uppercase tracking-wider text-ink/45">From</div><div class="font-display text-2xl text-brass">{{ pr.price_from|bdt }}</div></div>
+        </div>
+        <div class="mt-4"><div class="flex justify-between text-xs text-ink/55"><span>Construction</span><span>{{ pr.progress }}%</span></div><div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sand"><div data-progress="{{ pr.progress }}" class="h-full rounded-full bg-forest"></div></div></div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 8. NEIGHBOURHOODS ======================= #}
+{% if areas %}
+<section class="py-24 lg:py-32" aria-labelledby="area-h">
+  <div class="container-x">
+    <div class="text-center"><p class="eyebrow justify-center">Neighbourhoods</p><h2 id="area-h" class="h-section mx-auto mt-4 max-w-3xl" data-split>Explore Dhaka's most <em class="text-brass">sought-after</em> addresses</h2></div>
+    <div class="mt-14 grid auto-rows-[220px] grid-cols-2 gap-4 md:grid-cols-4 lg:auto-rows-[260px]">
+      {% for a in areas %}
+      <a href="{% url 'property_list' %}?location={{ a.slug }}" data-cursor="Explore" class="reveal group relative isolate overflow-hidden rounded-[24px] {% if forloop.first %}col-span-2 row-span-2{% elif forloop.counter >= 4 %}col-span-2{% endif %}">
+        {% if a.image %}<img src="{{ a.image.url }}" alt="{{ a.name }}" loading="lazy" data-parallax=".1" class="absolute inset-0 -z-10 h-[125%] w-full -translate-y-[10%] object-cover transition-[filter] duration-700 group-hover:brightness-110">{% endif %}
+        <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 to-ink/0 transition-opacity duration-700 group-hover:opacity-70"></div>
+        <div class="absolute inset-x-0 bottom-0 flex items-end justify-between p-6 text-white">
+          <div><h3 class="font-display {% if forloop.first %}text-5xl{% else %}text-2xl{% endif %} font-medium">{{ a.name }}</h3><p class="text-sm text-white/70">{{ a.n }} listing{{ a.n|pluralize }}</p></div>
+          <span class="grid h-11 w-11 translate-y-3 place-items-center rounded-full bg-white text-ink opacity-0 transition duration-500 group-hover:translate-y-0 group-hover:opacity-100">{% icon 'arrow' 'w-4 h-4' %}</span>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 9. WHY US — sticky title + rows ======================= #}
+<section class="bg-ink py-24 text-cream lg:py-32" aria-labelledby="why-h">
+  <div class="container-x grid gap-14 lg:grid-cols-[1fr_1.3fr]">
+    <div class="lg:sticky lg:top-32 lg:h-fit">
+      <p class="eyebrow !text-brass-light">Why {{ site.site_name }}</p>
+      <h2 id="why-h" class="mt-5 font-display text-5xl font-light leading-[1.02] lg:text-6xl" data-split>More than listings — <em class="text-brass-light">a partner</em> for life's biggest decision.</h2>
+      <div class="mt-10 flex items-center gap-4 reveal"><div class="flex -space-x-3">{% for a in team %}<span class="grid h-12 w-12 place-items-center rounded-full border-2 border-ink bg-forest-light font-display text-white">{{ a.initials }}</span>{% endfor %}</div><p class="text-sm text-cream/60"><b class="text-cream">4.9/5</b> average rating from {{ site.happy_clients|intcomma }}+ families</p></div>
+      <a href="{% url 'services' %}" class="btn-brass reveal mt-10" data-magnetic=".3">Explore our services {% icon 'arrow' 'w-4 h-4' %}</a>
+    </div>
+    <div class="divide-y divide-white/10 border-y border-white/10">
+      {% for s in services %}
+      <div class="reveal group grid grid-cols-[auto_1fr] gap-6 py-10 sm:grid-cols-[80px_1fr_auto]">
+        <span class="font-display text-2xl text-cream/30 transition group-hover:text-brass-light">0{{ forloop.counter }}</span>
+        <div><h3 class="font-display text-3xl font-light transition group-hover:translate-x-2">{{ s.title }}</h3><p class="mt-3 max-w-lg text-cream/60">{{ s.summary }}</p></div>
+        <span class="hidden h-14 w-14 place-items-center rounded-full border border-white/15 text-brass-light transition duration-500 group-hover:rotate-[-45deg] group-hover:border-brass group-hover:bg-brass group-hover:text-white sm:grid">{% icon s.icon 'w-6 h-6' %}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= 10. PROCESS — stacking cards ======================= #}
+<section class="py-24 lg:py-32" aria-labelledby="proc-h">
+  <div class="container-x">
+    <div class="max-w-2xl"><p class="eyebrow">How it works</p><h2 id="proc-h" class="h-section mt-4" data-split>From first search to <em class="text-brass">handover</em>, in four calm steps.</h2></div>
+    <div data-stack class="mt-16 space-y-8">
+      {% for n, t, d, i, img in steps_img %}
+      <article data-stack-card class="sticky top-28 grid overflow-hidden rounded-[32px] shadow-lift md:grid-cols-2 {% cycle 'bg-white' 'bg-forest text-cream' 'bg-sand' 'bg-ink text-cream' %}" style="top: calc(7rem + {{ forloop.counter0 }} * 1.5rem)">
+        <div class="flex flex-col p-8 sm:p-12 lg:p-16">
+          <div class="flex items-center justify-between"><span class="font-display text-7xl font-light opacity-25 lg:text-8xl">{{ n }}</span><span class="grid h-14 w-14 place-items-center rounded-2xl bg-brass text-white">{% icon i 'w-6 h-6' %}</span></div>
+          <h3 class="mt-auto pt-12 font-display text-4xl font-light lg:text-5xl">{{ t }}</h3><p class="mt-4 max-w-md text-lg opacity-70">{{ d }}</p>
+        </div>
+        <div class="relative hidden min-h-[380px] overflow-hidden md:block">{% if img %}<img src="{{ img }}" alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover">{% endif %}</div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= 11. LATEST with filter tabs ======================= #}
+<section class="bg-white py-24 lg:py-32" aria-labelledby="new-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div><p class="eyebrow">Fresh on the market</p><h2 id="new-h" class="h-section mt-4" data-split>Latest listings</h2></div>
+      <div class="flex flex-wrap items-center gap-3 reveal">
+        <div class="flex rounded-full bg-cream p-1" data-filter-tabs="latestGrid" role="tablist">{% for v, l in latest_tabs %}<button type="button" data-f="{{ v }}" class="tab-btn {% if forloop.first %}is-active{% endif %}">{{ l }}</button>{% endfor %}</div>
+        <a href="{% url 'property_list' %}" class="btn-line" data-magnetic=".25">Browse all {% icon 'arrow' 'w-4 h-4' %}</a>
+      </div>
+    </div>
+    <div id="latestGrid" class="mt-12 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+      {% for p in listings %}<div class="reveal" data-kind="{{ p.purpose }}">{% include 'partials/property_card.html' %}</div>{% endfor %}
+    </div>
+  </div>
+</section>
+
+{# ======================= 12. EMI ======================= #}
+<section class="py-24 lg:py-32" aria-labelledby="emi-h">
+  <div class="container-x">
+    <div class="grain relative grid overflow-hidden rounded-[40px] bg-forest text-cream lg:grid-cols-2" data-emi>
+      <div class="relative p-8 sm:p-12 lg:p-16">
+        <p class="eyebrow !text-brass-light">Plan your budget</p>
+        <h2 id="emi-h" class="mt-4 font-display text-4xl font-light leading-tight sm:text-5xl" data-split>Home loan <em class="text-brass-light">EMI calculator</em></h2>
+        <p class="mt-4 max-w-md text-cream/70">Estimate your monthly installment. Our advisors can arrange bank-loan pre-approval in 72 hours.</p>
+        <div class="mt-10 space-y-8">
+          {% for key, label, min, max, step, val, fmt in emi_fields %}
+          <div><div class="flex justify-between text-sm"><label for="emi_{{ key }}" class="text-cream/70">{{ label }}</label><output data-o="{{ key }}" class="font-semibold"></output></div>
+            <input id="emi_{{ key }}" data-k="{{ key }}" type="range" min="{{ min }}" max="{{ max }}" step="{{ step }}" value="{{ val }}" data-fmt="{{ fmt }}" class="range mt-3"></div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="relative flex flex-col justify-center bg-ink/30 p-8 sm:p-12 lg:p-16">
+        <div class="reveal rounded-[30px] bg-cream p-8 text-ink shadow-lift sm:p-10" data-tilt>
+          <p class="text-sm text-ink/55">Your estimated monthly EMI</p>
+          <div class="mt-2 font-display text-5xl font-medium sm:text-6xl" data-o="emi">৳ 0</div>
+          <div class="mt-8 flex h-3 overflow-hidden rounded-full bg-sand"><div data-bar="P" class="bg-forest transition-all duration-500"></div><div data-bar="I" class="bg-brass transition-all duration-500"></div></div>
+          <dl class="mt-6 grid grid-cols-2 gap-6 text-sm">
+            <div><dt class="flex items-center gap-2 text-ink/55"><i class="h-2.5 w-2.5 rounded-full bg-forest"></i>Loan amount</dt><dd class="mt-1 text-lg font-semibold" data-o="P"></dd></div>
+            <div><dt class="flex items-center gap-2 text-ink/55"><i class="h-2.5 w-2.5 rounded-full bg-brass"></i>Total interest</dt><dd class="mt-1 text-lg font-semibold" data-o="I"></dd></div>
+            <div class="col-span-2 border-t border-ink/10 pt-4"><dt class="text-ink/55">Total payable</dt><dd class="mt-1 text-lg font-semibold" data-o="T"></dd></div>
+          </dl>
+          <a href="#book-visit" class="btn-ink mt-8 w-full" data-magnetic=".2">Talk to a loan advisor</a>
+          <p class="mt-3 text-center text-xs text-ink/45">Indicative only. Actual rates depend on your bank.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# ======================= 13. ADVISORS ======================= #}
+{% if team %}
+<section class="pb-24 lg:pb-32" style="overflow-x:clip" aria-labelledby="team-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p class="eyebrow">Meet your advisors</p><h2 id="team-h" class="h-section mt-4" data-split>People who <em class="text-brass">know</em> every street</h2></div><a href="{% url 'agents' %}" class="btn-line reveal" data-magnetic=".25">The whole team {% icon 'arrow' 'w-4 h-4' %}</a></div>
+    <div class="mt-14 grid gap-6 overflow-hidden contain-paint sm:grid-cols-2 lg:grid-cols-4" data-slide="right">
+      {% for a in team %}{% include 'partials/agent_card.html' %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 14. TESTIMONIALS ======================= #}
+{% if testimonials %}
+<section class="bg-cream-2 py-24 lg:py-32" aria-labelledby="test-h">
+  <div class="container-x grid gap-14 lg:grid-cols-[1fr_1.6fr] lg:items-center">
+    <div>
+      <p class="eyebrow">Client stories</p><h2 id="test-h" class="h-section mt-4" data-split>Families who found <em class="text-brass">their place</em></h2>
+      <div class="reveal mt-8 flex gap-3">
+        <button data-scroll="-1" data-target="testTrack" class="grid h-12 w-12 place-items-center rounded-full border border-ink/15 transition hover:bg-ink hover:text-cream" aria-label="Previous" data-magnetic=".4">{% icon 'arrow-left' %}</button>
+        <button data-scroll="1" data-target="testTrack" class="grid h-12 w-12 place-items-center rounded-full border border-ink/15 transition hover:bg-ink hover:text-cream" aria-label="Next" data-magnetic=".4">{% icon 'arrow' %}</button>
+      </div>
+    </div>
+    <div id="testTrack" class="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2" data-lenis-prevent>
+      {% for t in testimonials %}
+      <figure class="reveal flex w-full shrink-0 snap-start flex-col rounded-[30px] bg-white p-8 shadow-soft sm:w-[460px] sm:p-10">
+        <div class="flex items-center justify-between"><span class="text-brass">{% icon 'quote' 'w-10 h-10 fill-current' '0' %}</span><div class="flex text-brass">{% for i in "12345" %}{% if forloop.counter <= t.rating %}{% icon 'star' 'w-4 h-4 fill-current' %}{% endif %}{% endfor %}</div></div>
+        <blockquote class="mt-6 flex-1 font-display text-[23px] font-light leading-snug text-ink">“{{ t.quote }}”</blockquote>
+        <figcaption class="mt-8 flex items-center gap-4 border-t border-ink/10 pt-6">
+          {% if t.photo %}<img src="{{ t.photo.url }}" alt="{{ t.name }}" class="h-12 w-12 rounded-full object-cover">{% else %}<span class="grid h-12 w-12 place-items-center rounded-full bg-forest font-display text-lg text-white">{{ t.name|first }}</span>{% endif %}
+          <div><div class="font-semibold">{{ t.name }}</div><div class="text-sm text-ink/55">{{ t.designation }}</div></div>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 15. BOOK A VISIT ======================= #}
+<section id="book-visit" class="relative isolate overflow-hidden py-24 lg:py-36" aria-labelledby="visit-h">
+  <div class="absolute inset-0 -z-20 overflow-hidden">{% with b=banners.2|default:banners.0 %}{% if b %}<img src="{{ b.image.url }}" alt="" loading="lazy" data-parallax=".18" class="h-[130%] w-full -translate-y-[12%] object-cover">{% endif %}{% endwith %}</div>
+  <div class="absolute inset-0 -z-10 bg-ink/80"></div>
+  <div class="container-x grid gap-14 lg:grid-cols-2 lg:items-center">
+    <div class="text-cream">
+      <p class="eyebrow !text-brass-light">Schedule a viewing</p>
+      <h2 id="visit-h" class="mt-4 font-display text-4xl font-light leading-tight sm:text-5xl lg:text-6xl" data-split>See it in person. <em class="text-brass-light">We'll drive you there.</em></h2>
+      <ul class="mt-10 space-y-5 text-cream/80">
+        {% for ic, t, d in visit_points %}<li class="reveal flex gap-4"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-brass-light">{% icon ic 'w-5 h-5' %}</span><span><b class="text-cream">{{ t }}</b><br>{{ d }}</span></li>{% endfor %}
+      </ul>
+    </div>
+    <form method="post" class="reveal rounded-[34px] bg-cream p-7 shadow-2xl sm:p-10" novalidate>{% csrf_token %}
+      <h3 class="font-display text-3xl">Book a site visit</h3><p class="mt-1 text-sm text-ink/55">Takes less than a minute.</p>
+      <div class="mt-7 grid gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2"><label class="sr-only" for="vprop">Property</label><select name="property" id="vprop" class="sel"><option value="">Any property / need advice</option>{% for p in all_props %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}</select></div>
+        {% for f in visit_form %}{% if f.name == 'website' %}<div class="hidden" aria-hidden="true">{{ f }}</div>{% else %}
+        <div class="{% if f.name == 'note' or f.name == 'email' %}sm:col-span-2{% endif %}"><label class="sr-only" for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endif %}{% endfor %}
+      </div>
+      <button class="btn-brass mt-6 w-full !py-4 text-base" data-magnetic=".15">{% icon 'calendar' 'w-5 h-5' %} Confirm my visit</button>
+      <p class="mt-3 text-center text-xs text-ink/45">We respect your privacy. No spam, ever.</p>
+    </form>
+  </div>
+</section>
+
+{# ======================= 16. JOURNAL ======================= #}
+{% if posts %}
+<section class="py-24 lg:py-32" aria-labelledby="blog-h">
+  <div class="container-x">
+    <div class="flex flex-col justify-between gap-6 sm:flex-row sm:items-end"><div><p class="eyebrow">The Journal</p><h2 id="blog-h" class="h-section mt-4" data-split>Guides for <em class="text-brass">smarter</em> property decisions</h2></div><a href="{% url 'blog_list' %}" class="btn-line reveal" data-magnetic=".25">All articles {% icon 'arrow' 'w-4 h-4' %}</a></div>
+    <div class="mt-12 grid gap-8 lg:grid-cols-3">
+      {% for post in posts %}
+      <article class="group {% if forloop.first %}lg:col-span-2 lg:row-span-2{% endif %}">
+        <a href="{{ post.get_absolute_url }}" data-cursor="Read" data-clip class="block overflow-hidden rounded-[26px] {% if forloop.first %}aspect-[16/10]{% else %}aspect-[16/9]{% endif %}">{% if post.cover %}<img src="{{ post.cover.url }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-[1.2s] group-hover:scale-105">{% endif %}</a>
+        <div class="reveal mt-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-ink/50"><span class="text-brass">{{ post.category }}</span>·<span>{{ post.published_at|date:"d M Y" }}</span>·<span>{{ post.read_minutes }} min read</span></div>
+        <h3 class="reveal mt-2 font-display {% if forloop.first %}text-3xl lg:text-4xl{% else %}text-xl{% endif %} leading-snug"><a href="{{ post.get_absolute_url }}" class="link-wipe">{{ post.title }}</a></h3>
+        {% if forloop.first %}<p class="reveal mt-3 text-ink/60">{{ post.excerpt }}</p>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{# ======================= 17. FAQ ======================= #}
+{% if faqs %}
+<section class="border-t border-ink/10 py-24 lg:py-32" aria-labelledby="faq-h">
+  <div class="container-x grid gap-14 lg:grid-cols-[1fr_1.5fr]">
+    <div><p class="eyebrow">FAQ</p><h2 id="faq-h" class="h-section mt-4" data-split>Questions, <em class="text-brass">answered</em></h2><p class="reveal mt-5 text-ink/60">Can't find what you're looking for? Our advisors are a call away.</p><a href="{% url 'faq' %}" class="btn-line reveal mt-8" data-magnetic=".25">See all FAQs</a></div>
+    <div class="divide-y divide-ink/10 border-y border-ink/10">{% for f in faqs %}<div class="reveal">{% include 'partials/faq_item.html' %}</div>{% endfor %}</div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

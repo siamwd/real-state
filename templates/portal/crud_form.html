@@ -1,0 +1,7 @@
+{% extends 'portal/base.html' %}{% block title %}{{ c.title }}{% endblock %}{% block page_title %}{% if obj %}Edit {{ c.title|lower }}{% else %}New {{ c.title|lower }}{% endif %}{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="max-w-4xl rounded-2xl bg-white p-6 shadow-soft ring-1 ring-ink/5 lg:p-8">{% csrf_token %}
+  {% include 'portal/_fields.html' %}
+  <div class="mt-8 flex flex-wrap gap-2 border-t border-ink/10 pt-6"><button class="btn-ink !rounded-lg">Save</button><button name="_continue" value="1" class="btn-line !rounded-lg">Save & keep editing</button><a href="{% url 'portal:'|add:c.name|add:'_list' %}" class="btn !rounded-lg text-ink/60">Cancel</a></div>
+</form>
+{% endblock %}

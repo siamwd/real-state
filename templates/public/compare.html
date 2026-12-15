@@ -1,0 +1,37 @@
+{% extends 'public/base.html' %}{% load ui humanize %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='Compare <em class="text-brass-light">side by side</em>' crumb='Compare' sub='Add up to four properties from any listing using the compare button.' %}
+<section class="py-14">
+  <div class="container-x">
+    {% if props %}
+    <div class="mb-6 flex justify-end"><a href="?clear=1" class="btn-line">Clear all</a></div>
+    <div class="overflow-x-auto rounded-[24px] bg-white shadow-soft ring-1 ring-ink/5">
+      <table class="w-full min-w-[720px] text-left text-[15px]">
+        <thead><tr><th class="w-48 p-5"></th>{% for p in props %}<th class="p-5 align-top">
+          <div class="relative aspect-[4/3] overflow-hidden rounded-2xl">{% if p.cover_url %}<img src="{{ p.cover_url }}" alt="" class="h-full w-full object-cover">{% endif %}
+            <button data-compare="{{ p.pk }}" aria-pressed="true" onclick="setTimeout(()=>location.reload(),250)" class="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full bg-white text-ink shadow" aria-label="Remove">{% icon 'x' 'w-4 h-4' %}</button></div>
+          <a href="{{ p.get_absolute_url }}" class="mt-4 block font-display text-xl font-medium hover:text-brass">{{ p.title }}</a></th>{% endfor %}</tr></thead>
+        <tbody class="divide-y divide-ink/10">
+          <tr class="bg-cream/50"><th class="p-5 text-sm font-semibold text-ink/60">Price</th>{% for p in props %}<td class="p-5 font-display text-2xl text-brass">{{ p.price|bdt }}<span class="block font-sans text-xs text-ink/50">{% if p.price_unit != 'total' %}{{ p.get_price_unit_display }}{% endif %}</span></td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Type</th>{% for p in props %}<td class="p-5">{{ p.category.name }} · {{ p.get_purpose_display }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Location</th>{% for p in props %}<td class="p-5">{{ p.location }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Size</th>{% for p in props %}<td class="p-5">{{ p.area_size|num }} {{ p.get_area_unit_display }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Price per unit</th>{% for p in props %}<td class="p-5">{% if p.price_unit == 'total' and p.area_size %}৳ {% widthratio p.price p.area_size 1 %} / {{ p.get_area_unit_display }}{% else %}—{% endif %}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Bedrooms</th>{% for p in props %}<td class="p-5">{{ p.bedrooms|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Bathrooms</th>{% for p in props %}<td class="p-5">{{ p.bathrooms|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Parking</th>{% for p in props %}<td class="p-5">{{ p.parking|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Floor</th>{% for p in props %}<td class="p-5">{{ p.floor|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Facing</th>{% for p in props %}<td class="p-5">{{ p.get_facing_display|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Handover</th>{% for p in props %}<td class="p-5">{{ p.handover|default:"—" }}</td>{% endfor %}</tr>
+          <tr><th class="p-5 text-sm font-semibold text-ink/60">Status</th>{% for p in props %}<td class="p-5">{{ p.get_status_display }}</td>{% endfor %}</tr>
+          {% for a, flags in amen_rows %}<tr><th class="p-5 text-sm font-semibold text-ink/60">{{ a.name }}</th>{% for f in flags %}<td class="p-5">{% if f %}<span class="text-emerald-600">{% icon 'check' 'w-5 h-5' '2.5' %}</span>{% else %}<span class="text-ink/25">—</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+          <tr><th class="p-5"></th>{% for p in props %}<td class="p-5"><a href="{{ p.get_absolute_url }}#contact" class="btn-brass w-full">Book visit</a></td>{% endfor %}</tr>
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="rounded-[28px] bg-white p-14 text-center shadow-soft"><span class="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brass-pale text-brass">{% icon 'compare' 'w-7 h-7' %}</span><h2 class="mt-6 font-display text-3xl">Nothing to compare yet</h2><p class="mt-2 text-ink/60">Tap the compare icon on any property card to add it here.</p><a href="{% url 'property_list' %}" class="btn-brass mt-6">Browse properties</a></div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

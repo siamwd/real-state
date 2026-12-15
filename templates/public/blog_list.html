@@ -1,0 +1,12 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block content %}
+{% include 'partials/page_hero.html' with title='The <em class="text-brass-light">Journal</em>' crumb='Journal' sub='Market insights, legal checklists and buying guides from our advisors.' %}
+<section class="py-16"><div class="container-x">
+  <div class="mb-10 flex flex-wrap gap-2"><a href="{% url 'blog_list' %}" class="rounded-full px-4 py-2 text-sm font-medium {% if not cat %}bg-ink text-white{% else %}bg-white{% endif %}">All</a>{% for c in cats %}<a href="?category={{ c|urlencode }}" class="rounded-full px-4 py-2 text-sm font-medium {% if cat == c %}bg-ink text-white{% else %}bg-white{% endif %}">{{ c }}</a>{% endfor %}</div>
+  <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-3">{% for post in page %}<article class="group reveal"><a href="{{ post.get_absolute_url }}" class="block aspect-[16/10] overflow-hidden rounded-[24px] bg-sand">{% if post.cover %}<img src="{{ post.cover.url }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-1000 group-hover:scale-105">{% endif %}</a>
+    <div class="mt-5 flex gap-3 text-xs font-medium uppercase tracking-wider text-ink/50"><span class="text-brass">{{ post.category }}</span>·<span>{{ post.published_at|date:"d M Y" }}</span>·<span>{{ post.read_minutes }} min</span></div>
+    <h2 class="mt-2 font-display text-2xl leading-snug"><a href="{{ post.get_absolute_url }}" class="link-u">{{ post.title }}</a></h2><p class="mt-2 text-ink/60">{{ post.excerpt }}</p></article>
+  {% empty %}<p class="text-ink/50">No articles yet.</p>{% endfor %}</div>
+  {% if page.has_other_pages %}<div class="mt-12 flex justify-center gap-3">{% if page.has_previous %}<a class="btn-line" href="?{% qs page=page.previous_page_number %}">Newer</a>{% endif %}{% if page.has_next %}<a class="btn-line" href="?{% qs page=page.next_page_number %}">Older</a>{% endif %}</div>{% endif %}
+</div></section>
+{% endblock %}

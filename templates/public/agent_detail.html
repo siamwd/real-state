@@ -1,0 +1,12 @@
+{% extends 'public/base.html' %}{% load ui %}
+{% block content %}
+<section class="grain relative overflow-hidden bg-ink pb-16 pt-40 text-cream lg:pt-48"><div class="container-x grid items-end gap-12 lg:grid-cols-[360px_1fr]">
+  <div data-clip="up" class="aspect-[4/5] overflow-hidden rounded-[32px]">{% if a.photo %}<img src="{{ a.photo.url }}" alt="{{ a.name }}" class="h-full w-full object-cover">{% else %}<div class="grid h-full w-full place-items-center bg-gradient-to-br from-brass to-forest"><span class="font-display text-9xl font-light">{{ a.initials }}</span></div>{% endif %}</div>
+  <div><p class="eyebrow !text-brass-light reveal">{{ a.designation }}</p><h1 data-split class="mt-4 font-display text-6xl font-light leading-none lg:text-8xl">{{ a.name }}</h1>
+    <p class="reveal mt-6 max-w-2xl text-lg text-cream/70">{{ a.bio }}</p>
+    <dl class="reveal mt-8 flex flex-wrap gap-10"><div><dt class="text-xs uppercase tracking-widest text-cream/45">Experience</dt><dd class="font-display text-3xl"><span data-count="{{ a.years_experience }}">{{ a.years_experience }}</span> yrs</dd></div><div><dt class="text-xs uppercase tracking-widest text-cream/45">Deals closed</dt><dd class="font-display text-3xl"><span data-count="{{ a.deals_closed }}">{{ a.deals_closed }}</span>+</dd></div><div><dt class="text-xs uppercase tracking-widest text-cream/45">Rating</dt><dd class="font-display text-3xl">{{ a.rating }} ★</dd></div><div><dt class="text-xs uppercase tracking-widest text-cream/45">Languages</dt><dd class="mt-2 text-sm">{{ a.languages }}</dd></div></dl>
+    <div class="reveal mt-8 flex flex-wrap gap-3"><a href="tel:{{ a.phone }}" class="btn-brass" data-magnetic=".25">{% icon 'phone' 'w-4 h-4' %} {{ a.phone }}</a><a href="https://wa.me/{{ a.whatsapp|default:site.whatsapp }}" target="_blank" rel="noopener" class="btn bg-[#25D366] text-white" data-magnetic=".25">{% icon 'whatsapp' 'w-4 h-4' %} WhatsApp</a>{% if a.email %}<a href="mailto:{{ a.email }}" class="btn-glass">{% icon 'mail' 'w-4 h-4' %} Email</a>{% endif %}</div></div>
+</div></section>
+<section class="py-16 lg:py-24"><div class="container-x"><h2 class="h-section" data-split>Listings by {{ a.name|cut:"Dr. " }}</h2>
+  <div class="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-3">{% for p in props %}<div class="reveal">{% include 'partials/property_card.html' %}</div>{% empty %}<p class="text-ink/50">No active listings right now.</p>{% endfor %}</div></div></section>
+{% endblock %}
