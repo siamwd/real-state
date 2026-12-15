@@ -134,8 +134,8 @@
     if (!window.L) return;
     const map = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView([23.79, 90.41], 12);
     L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc',
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(map);
     el.addEventListener('click', () => map.scrollWheelZoom.enable(), { once: true });
     const single = el.dataset.lat && el.dataset.lng;
     if (single) {
