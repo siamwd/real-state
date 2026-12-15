@@ -1,5 +1,5 @@
 {% extends 'public/base.html' %}{% load static ui %}
-{% block head %}{% if view == 'map' %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endif %}{% endblock %}
+{% block head %}{% if view == 'map' %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><style>@media (min-width:1280px){.map-split{grid-template-rows:minmax(0,1fr)}}</style>{% endif %}{% endblock %}
 {% block vendor %}{% if view == 'map' %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 {% include 'partials/page_hero.html' with title=heading crumb='Properties' sub='Verified listings across Bangladesh, refreshed daily.' %}
@@ -49,7 +49,7 @@
         </div>
       </div>
       {% if view == 'map' %}
-      <div class="reveal grid overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-ink/5 xl:h-[720px] xl:grid-cols-[340px_1fr]">
+      <div class="map-split reveal grid overflow-hidden rounded-[28px] bg-white shadow-lift ring-1 ring-ink/5 xl:h-[720px] xl:grid-cols-[340px_1fr]">
         <div class="flex flex-col border-b border-ink/10 xl:border-b-0 xl:border-r"><div class="border-b border-ink/10 px-5 py-4 font-display text-lg"><span id="mapListCount">…</span> on the map</div>
           <div id="mapList" class="max-h-[320px] flex-1 space-y-1 overflow-y-auto p-2 xl:max-h-none" data-lenis-prevent></div></div>
         <div class="relative h-[480px] xl:h-auto"><div data-map="{{ map_params }}" data-list="mapList" class="absolute inset-0"></div></div>
