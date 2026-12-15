@@ -1,5 +1,5 @@
 {% extends 'public/base.html' %}{% load static ui humanize %}
-{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}"><style>@media (min-width:1024px){.map-split{grid-template-rows:minmax(0,1fr)}}</style>{% endblock %}
 {% block vendor %}<script src="{% static 'vendor/leaflet/leaflet.js' %}" defer></script>{% endblock %}
 
 {% block preloader %}
@@ -176,7 +176,7 @@
       <div><p class="eyebrow">Explore on the map</p><h2 id="map-h" class="h-section mt-4 max-w-2xl" data-split>See <em class="text-brass">exactly</em> where you'd live.</h2></div>
       <a href="{% url 'property_list' %}?view=map" class="btn-line reveal" data-magnetic=".25">Open full map search {% icon 'arrow' 'w-4 h-4' %}</a>
     </div>
-    <div class="reveal mt-12 grid overflow-hidden rounded-[32px] bg-white shadow-lift ring-1 ring-ink/5 lg:h-[620px] lg:grid-cols-[380px_1fr]">
+    <div class="map-split reveal mt-12 grid overflow-hidden rounded-[32px] bg-white shadow-lift ring-1 ring-ink/5 lg:h-[620px] lg:grid-cols-[380px_1fr]">
       <div class="flex flex-col border-b border-ink/10 lg:border-b-0 lg:border-r">
         <div class="flex items-center justify-between border-b border-ink/10 px-5 py-4"><span class="font-display text-xl"><span id="homeMapListCount">…</span> homes on the map</span><span class="text-xs text-ink/45">Hover to locate</span></div>
         <div id="homeMapList" class="max-h-[340px] flex-1 space-y-1 overflow-y-auto p-2 lg:max-h-none" data-lenis-prevent></div>
